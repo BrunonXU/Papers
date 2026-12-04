@@ -933,16 +933,36 @@ def compress_pdf(src_pdf: Path, dst_pdf: Path) -> None:
     subprocess.run(cmd, check=True)
 
 
+def load_all_bibtex(work_dir: Path, tex_source: str) -> dict[str, dict[str, str]]:
+    """Auto-detect .bib files referenced by \\bibliography{...}, falling back to all *.bib in work_dir."""
+    entries: dict[str, dict[str, str]] = {}
+    bib_files: list[Path] = []
+    for m in re.finditer(r"\\bibliography\{([^}]+)\}", tex_source):
+        for name in m.group(1).split(","):
+            name = name.strip()
+            if not name:
+                continue
+            cand = work_dir / (name if name.endswith(".bib") else f"{name}.bib")
+            if cand.is_file() and cand not in bib_files:
+                bib_files.append(cand)
+    if not bib_files:
+        bib_files = sorted(work_dir.glob("*.bib"))
+    for bf in bib_files:
+        entries.update(parse_bibtex(bf))
+    return entries
+
+
 def build_paper(args):
     work_dir = Path(args.work_dir).resolve()
     out_dir = Path(args.papers_repo).resolve() / "papers" / args.slug
     out_dir.mkdir(parents=True, exist_ok=True)
 
     assets = AssetManager(work_dir, out_dir / "assets")
-    bib = parse_bibtex(work_dir / "example.bib")
+    tmp_conv = TexToArxivHTML(work_dir, assets, {})
+    full_tex = tmp_conv.expand_inputs(work_dir / "main.tex")
+    bib = load_all_bibtex(work_dir, full_tex)
     conv = TexToArxivHTML(work_dir, assets, bib)
 
-    full_tex = conv.expand_inputs(work_dir / "main.tex")
     bdoc = full_tex.find(r"\begin{document}")
     edoc = full_tex.rfind(r"\end{document}")
     body_tex = full_tex[bdoc + len(r"\begin{document}") : edoc]
@@ -1145,7 +1165,7 @@ def main():
     p.add_argument("--arxiv-url", required=True)
     p.add_argument("--arxiv-date", required=True)
     p.add_argument("--translated-date", required=True)
-    p.add_argument("--categories", required=True)
+    p.add_argument("--categories", default="")
     p.add_argument("--title-zh-tex", required=True)
     p.add_argument("--title-zh-plain", required=True)
     p.add_argument("--title-en", required=True)
