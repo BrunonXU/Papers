@@ -1,0 +1,919 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Harness VLA：通过 Memory-Guided Agents（记忆引导智能体）将 Frozen VLAs（冻结 VLA）驾驭为可靠的 Manipulation Primitives（操作原语） · Papers</title>
+  <link rel="stylesheet" href="../../assets/vendor/katex/katex.min.css">
+  <link rel="stylesheet" href="../../assets/reader.css">
+  <script defer src="../../assets/vendor/katex/katex.min.js"></script>
+  <script defer src="../../assets/vendor/katex/auto-render.min.js"></script>
+  <script defer src="../../assets/reader.js"></script>
+</head>
+<body data-paper-id="harness-vla-2607-08448v5" data-toc="open" data-notes="closed">
+  <header class="arxiv-header">
+    <div class="header-left">
+      <a class="brand-link" href="../../">
+        <span class="brand-badge">arXiv · ZH</span>
+        <span>论文库</span>
+      </a>
+      <span class="header-sep">/</span>
+      <span class="header-paper-id">arXiv:2607.08448v5</span>
+      <span class="header-paper-title">Harness VLA：通过 Memory-Guided Agents（记忆引导智能体）将 Frozen VLAs（冻结 VLA）驾驭为可靠的 Manipulation Primitives（操作原语）</span>
+    </div>
+    <div class="header-right">
+      <button id="toggle-toc" class="hdr-btn" type="button" aria-pressed="true">目录</button>
+      <div class="font-group" role="group" aria-label="字号">
+        <button type="button" data-font="sm" aria-pressed="false">小</button>
+        <button type="button" data-font="md" aria-pressed="true">中</button>
+        <button type="button" data-font="lg" aria-pressed="false">大</button>
+      </div>
+      <button id="toggle-theme" class="hdr-btn" type="button">夜间</button>
+      <a class="hdr-link" href="HarnessVLA-2607.08448v5-ZH.pdf" target="_blank" rel="noopener noreferrer">中文 PDF</a>
+      <a class="hdr-link" href="https://arxiv.org/abs/2607.08448v5" target="_blank" rel="noopener noreferrer">arXiv ↗</a>
+      <button id="toggle-notes" class="hdr-btn" type="button" aria-pressed="false">
+        笔记 <span id="notes-count-hdr" class="hdr-count" data-empty="true">0</span>
+      </button>
+    </div>
+  </header>
+
+  <div class="reader-shell">
+    <aside class="toc-rail" aria-label="论文章节目录">
+      <div class="toc-header"><span>目录与段落跳转</span></div>
+      <ul id="toc-list" class="toc-list">
+        <li><a class="toc-link toc-level-1" href="#sec-abstract">摘要</a></li><li><a class="toc-link toc-level-1" href="#sec-1">1. 引言</a></li><li><a class="toc-link toc-level-1" href="#sec-2">2. Harness VLA 框架</a></li><li><a class="toc-link toc-level-2" href="#sub-2-1">2.1 问题形式化与智能体执行循环</a></li><li><a class="toc-link toc-level-2" href="#sub-2-2">2.2 Harness VLA 架构</a></li><li><a class="toc-link toc-level-2" href="#sub-2-3">2.3 统一原语接口</a></li><li><a class="toc-link toc-level-3" href="#para-2-3-1">VLA 驱动的接触原语</a></li><li><a class="toc-link toc-level-1" href="#sec-3">3. 实验</a></li><li><a class="toc-link toc-level-2" href="#sub-3-1">3.1 实验配置</a></li><li><a class="toc-link toc-level-2" href="#sub-3-2">3.2 整体基准表现</a></li><li><a class="toc-link toc-level-3" href="#para-3-2-1">借助 Task Specific Memory（任务特定记忆）的 few-shot（少样本）评测</a></li><li><a class="toc-link toc-level-3" href="#para-3-2-2">无自举运行框架记忆的 zero-shot（零样本）评测</a></li><li><a class="toc-link toc-level-2" href="#sub-3-3">3.3 实验分析</a></li><li><a class="toc-link toc-level-3" href="#para-3-3-1">核心发现 1：规划器级的 semantic re-grounding（语义重接地）恢复了任务条件化行为</a></li><li><a class="toc-link toc-level-3" href="#para-3-3-2">核心发现 2：规划器安排预定位的 VLA 调用提升了冻结策略的可靠性</a></li><li><a class="toc-link toc-level-3" href="#para-3-3-3">第一，staging（预定位）恢复了与 VLA 兼容的局部状态</a></li><li><a class="toc-link toc-level-3" href="#para-3-3-4">第二，重试将接触失败局限在局部</a></li><li><a class="toc-link toc-level-1" href="#sec-4">4. Flash Mode 与真机部署</a></li><li><a class="toc-link toc-level-2" href="#sub-4-1">4.1 Flash Mode（极速模式）</a></li><li><a class="toc-link toc-level-3" href="#para-4-1-1">成功率与执行耗时</a></li><li><a class="toc-link toc-level-3" href="#para-4-1-2">真机部署</a></li><li><a class="toc-link toc-level-3" href="#para-4-1-3">重置与奖励判定</a></li><li><a class="toc-link toc-level-3" href="#para-4-1-4">定性对比</a></li><li><a class="toc-link toc-level-1" href="#sec-5">5. 相关工作</a></li><li><a class="toc-link toc-level-3" href="#para-5-0-1">VLA 模型</a></li><li><a class="toc-link toc-level-3" href="#para-5-0-2">LLM 驱动的多模态智能体</a></li><li><a class="toc-link toc-level-3" href="#para-5-0-3">程序化与工具使用型机器人智能体</a></li><li><a class="toc-link toc-level-1" href="#sec-6">6. 结论与局限</a></li><li><a class="toc-link toc-level-1" href="#sec-references">参考文献</a></li><li class="toc-divider">附录</li><li><a class="toc-link toc-level-1" href="#app-A">附录 A · 文件介导的 REPL 协议</a></li><li><a class="toc-link toc-level-3" href="#para-1-0-1">Task Specific Memory（任务特定记忆）</a></li><li><a class="toc-link toc-level-3" href="#para-1-0-2">Global Memory（全局记忆）</a></li><li><a class="toc-link toc-level-3" href="#para-1-0-3">迭代记忆构建</a></li><li><a class="toc-link toc-level-1" href="#app-B">附录 B · 原语词表与环境特定扩展</a></li><li><a class="toc-link toc-level-3" href="#para-2-0-1">通用 analytic primitives（解析原语）</a></li><li><a class="toc-link toc-level-3" href="#para-2-0-2">移动底盘与双臂细节</a></li><li><a class="toc-link toc-level-3" href="#para-2-0-3">vla_act</a></li><li><a class="toc-link toc-level-3" href="#para-2-0-4">JSON 调用示例</a></li><li><a class="toc-link toc-level-1" href="#app-C">附录 C · 评测基准详情</a></li><li><a class="toc-link toc-level-2" href="#sub-C-1">C.1 LIBERO 评测基准</a></li><li><a class="toc-link toc-level-2" href="#sub-C-2">C.2 LIBERO-Pro 评测基准</a></li><li><a class="toc-link toc-level-2" href="#sub-C-3">C.3 RoboCasa 评测基准</a></li><li><a class="toc-link toc-level-2" href="#sub-C-4">C.4 RoboTwin 洁净到随机化评测基准</a></li><li><a class="toc-link toc-level-2" href="#sub-C-5">C.5 基准汇总</a></li><li><a class="toc-link toc-level-1" href="#app-D">附录 D · VLA 模型实例化</a></li><li><a class="toc-link toc-level-2" href="#sub-D-1">D.1 $\pi_{\mathrm{RLinf}}$：RLinf 发布的 LIBERO 检查点</a></li><li><a class="toc-link toc-level-3" href="#para-4-1-1">架构</a></li><li><a class="toc-link toc-level-3" href="#para-4-1-2">动作建模</a></li><li><a class="toc-link toc-level-3" href="#para-4-1-3">训练</a></li><li><a class="toc-link toc-level-3" href="#para-4-1-4">性能</a></li><li><a class="toc-link toc-level-3" href="#para-4-1-5">本文中的角色</a></li><li><a class="toc-link toc-level-2" href="#sub-D-2">D.2 RLDX-1</a></li><li><a class="toc-link toc-level-3" href="#para-4-2-1">架构</a></li><li><a class="toc-link toc-level-3" href="#para-4-2-2">动作建模</a></li><li><a class="toc-link toc-level-3" href="#para-4-2-3">训练</a></li><li><a class="toc-link toc-level-3" href="#para-4-2-4">性能</a></li><li><a class="toc-link toc-level-3" href="#para-4-2-5">本文中的角色</a></li><li><a class="toc-link toc-level-2" href="#sub-D-3">D.3 LingBot-VLA</a></li><li><a class="toc-link toc-level-3" href="#para-4-3-1">架构</a></li><li><a class="toc-link toc-level-3" href="#para-4-3-2">动作建模</a></li><li><a class="toc-link toc-level-3" href="#para-4-3-3">训练</a></li><li><a class="toc-link toc-level-3" href="#para-4-3-4">训练配置</a></li><li><a class="toc-link toc-level-3" href="#para-4-3-5">性能</a></li><li><a class="toc-link toc-level-3" href="#para-4-3-6">本文中的角色</a></li><li><a class="toc-link toc-level-2" href="#sub-D-4">D.4 统一抽象</a></li><li><a class="toc-link toc-level-1" href="#app-E">附录 E · 智能体提示词规范</a></li><li><a class="toc-link toc-level-2" href="#sub-E-1">E.1 共享提示词核心</a></li><li><a class="toc-link toc-level-2" href="#sub-E-2">E.2 感知与文件介导控制</a></li><li><a class="toc-link toc-level-2" href="#sub-E-3">E.3 种子 0 Task Specific Memory（任务特定记忆）</a></li><li><a class="toc-link toc-level-2" href="#sub-E-4">E.4 Global Memory（全局记忆）</a></li><li><a class="toc-link toc-level-2" href="#sub-E-5">E.5 各基准特定提示词实例化</a></li><li><a class="toc-link toc-level-3" href="#para-5-5-1">LIBERO / LIBERO-Pro</a></li><li><a class="toc-link toc-level-3" href="#para-5-5-2">RoboCasa365</a></li><li><a class="toc-link toc-level-3" href="#para-5-5-3">RoboTwin C2R</a></li><li><a class="toc-link toc-level-2" href="#sub-E-6">E.6 精简提示词骨架</a></li><li><a class="toc-link toc-level-1" href="#app-F">附录 F · 原语使用统计</a></li><li><a class="toc-link toc-level-1" href="#app-G">附录 G · Flash Mode：生成与筛选</a></li><li><a class="toc-link toc-level-3" href="#para-7-0-1">候选卡片生成</a></li><li><a class="toc-link toc-level-3" href="#para-7-0-2">空间绑定与回放</a></li><li><a class="toc-link toc-level-3" href="#para-7-0-3">适用任务</a></li><li><a class="toc-link toc-level-3" href="#para-7-0-4">最优卡片筛选（Max-card selection）</a></li><li><a class="toc-link toc-level-3" href="#para-7-0-5">对比与计时协议</a></li><li><a class="toc-link toc-level-1" href="#app-H">附录 H · 补充规划器结果：GPT-6 Astra</a></li><li><a class="toc-link toc-level-3" href="#para-8-0-1">LIBERO-Pro</a></li><li><a class="toc-link toc-level-3" href="#para-8-0-2">RoboCasa365</a></li>
+      </ul>
+    </aside>
+
+    <main class="paper-main">
+      <article id="paper-content" class="paper-article">
+        <header class="paper-title-block">
+          <div class="paper-title-row">
+            <img class="paper-logo" src="assets/figures_logo3.webp" alt="Paper Logo">
+            <div>
+              <h1 class="paper-title">Harness VLA：通过 <span class="kw-en">Memory-Guided Agents</span>（记忆引导智能体）将 <span class="kw-en">Frozen VLAs</span>（冻结 VLA） 驾驭为可靠的 <span class="kw-en">Manipulation Primitives</span>（操作原语）</h1>
+              <p class="paper-subtitle-en">Harness VLA: Steering Frozen VLAs into Reliable Manipulation Primitives via Memory-Guided Agents</p>
+            </div>
+          </div>
+          <div class="paper-authors">Yixian Zhang<sup>1,*</sup>, Huanming Zhang<sup>1,*</sup>, Feng Gao<sup>2</sup>, Xiao Li<sup>3</sup>, Zhihao Liu<sup>4</sup>, Yi Nie<sup>1,2</sup>, Chunyang Zhu<sup>5</sup>, Jiaxing Qiu<sup>5</sup>, Yuchen Yan<sup>5</sup>, Jiyuan Liu<sup>7</sup>, Wenhao Tang<sup>1</sup>, Jiaji Rao<sup>1</sup>, Zhengru Fang<sup>6</sup>, Changxu Wei<sup>1</sup>, Yu Wang<sup>1</sup>, Wenbo Ding<sup>1,†</sup>, Chao Yu<sup>1,†</sup></div>
+          <div class="paper-affiliations"><sup>1</sup>清华大学 &ensp; <sup>2</sup>Striding AI &ensp; <sup>3</sup>普渡大学 &ensp; <sup>4</sup>中国科学院自动化研究所 &ensp; <sup>5</sup>无问芯穹（Infinigence AI） &ensp; <sup>6</sup>香港科技大学 &ensp; <sup>7</sup>中关村学院 &ensp;｜&ensp; <sup>*</sup>共同第一作者 &ensp; <sup>†</sup>通讯作者</div>
+          <div class="paper-meta-strip">
+            <span class="cat-chip">VLA</span><span class="cat-chip">Harness</span>
+            <span>版本：<a href="https://arxiv.org/abs/2607.08448v5" target="_blank" rel="noopener noreferrer">arXiv:2607.08448v5</a>（2026-09-24）</span>
+            <span>项目主页：<a href="https://harnessvla.github.io/" target="_blank" rel="noopener noreferrer">https://harnessvla.github.io/</a></span>
+            <span>代码：<a href="https://github.com/RLinf/RPent" target="_blank" rel="noopener noreferrer">https://github.com/RLinf/RPent</a></span>
+            <span>许可：<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a></span>
+          </div>
+        </header>
+
+        <figure class="paper-figure" id="fig-1">
+<img src="assets/figures_scheme.webp" alt="图 1" loading="eager" fetchpriority="high">
+<figcaption><strong>图 1：</strong><strong>Harness VLA 系统总览。</strong>给定任务描述、RGB-D 观测与机器人状态，<span class="kw-en">agentic planner</span>（智能体规划器）从固定的 <span class="kw-en">primitive library</span>（原语库）中选择结构化调用，而非直接输出底层动作。该原语库将 <span class="kw-en">frozen VLA</span>（冻结 VLA）封装为用于 <span class="kw-en">contact-rich</span>（接触丰富）行为的 <span class="sc">vla_act</span>，同时使用 <span class="sc">move_to</span>、<span class="sc">rotate</span> 与 <span class="sc">set_gripper</span> 等 <span class="kw-en">analytic primitives</span>（解析原语）完成感知条件下的 <span class="kw-en">staging</span>（预定位）、搬运、姿态调整与释放。<span class="kw-en">Task Specific Memory</span>（任务特定记忆）保存参考种子探索所得的成功指令轨迹，用于 <span class="kw-en">few-shot</span>（少样本）<span class="kw-en">re-grounding</span>（重接地）；<span class="kw-en">Global Memory</span>（全局记忆）则保存可复用的 <span class="kw-en">success rules</span>（成功规则）与 <span class="kw-en">failure models</span>（失败模型）。右侧面板汇总各基准测试结果，下方指令条展示了 VLA 调用与解析控制的交替执行过程。最底行对比了双 Franka 机器人上冻结 VLA 的单篮放置与 Harness VLA 的目标重定向、视觉分拣、抓取恢复和有序放置。</figcaption>
+</figure>
+
+<section class="paper-abstract" id="sec-abstract">
+  <h2>摘 要</h2>
+  <p>
+语言条件化机器人操作既需要精确的 <span class="kw-en">contact-rich</span>（接触丰富）控制，也需要对语言、场景及长时程任务的稳健推理。端到端 <span class="kw-en">Vision-Language-Action</span>（视觉-语言-动作，VLA） 模型具备强大的局部 <span class="kw-en">visuomotor</span>（视觉运动）技能，但它们是在分布内任务轨迹上训练得到的，在面对 <span class="kw-en">deployment perturbations</span>（部署扰动）——例如 <span class="kw-en">semantic retargeting</span>（语义重定向）、<span class="kw-en">goal re-binding</span>（目标重绑定）、<span class="kw-en">spatial-layout shifts</span>（空间布局偏移）以及不稳定的局部接触——时往往显著退化。<span class="kw-en">LLM coding agents</span>（大语言模型编程智能体）能够提供互补的语义与组合推理能力，但纯 <span class="kw-en">analytic primitives</span>（解析原语）难以胜任不规则物体抓取、受限空间放置以及 <span class="kw-en">articulated-object interaction</span>（铰接物体交互）。本文提出 Harness VLA，一种记忆增强的 <span class="kw-en">agentic framework</span>（智能体框架）：它将 <span class="kw-en">frozen VLA</span>（冻结 VLA）封装为可重试的 <span class="kw-en">contact-rich</span>（接触丰富）原语，并与一组小而固定的 <span class="kw-en">analytic primitives</span>（解析原语）（涵盖接地、<span class="kw-en">staging</span>（预定位）、搬运、导航与释放）进行组合。该 <span class="kw-en">harness</span>（运行框架）并不扩展技能库，而是从任务特定执行轨迹、全局 <span class="kw-en">success rules</span>（成功规则）与 <span class="kw-en">failure models</span>（失败模型）中学习这些固定原语的适用范围。通过将 <span class="kw-en">semantic re-grounding</span>（语义重接地）、非接触执行与 VLA <span class="kw-en">re-staging</span>（重新预定位）提升至规划器层，同时将冻结 VLA 专用于局部 <span class="kw-en">contact-rich</span>（接触丰富）阶段，Harness VLA 无需微调即可将预训练 VLA 拓展至其原始轨迹分布之外。在受扰动桌面操作、家庭厨房操作以及 <span class="kw-en">clean-to-randomized</span>（洁净到随机化，C2R） 双臂操作任务上，Harness VLA 在 LIBERO-Pro 和 RoboCasa365 上分别超越最强相关基线 $38.6$ 和 $27.1$ 个百分点，并在 RoboTwin C2R 上达到 $58.4\%$ 的成功率。双 Franka 真机演示进一步展示了使用同一冻结 VLA 实现目标重定向、抓取恢复以及新任务组合的能力。代码已开源于 <a href="https://github.com/RLinf/RPent" target="_blank" rel="noopener noreferrer">https://github.com/RLinf/RPent</a>。</p>
+</section>
+
+<h2 id="sec-1"><span class="sec-num">1</span>引言（Introduction）</h2>
+
+<p>机器人操作领域长期以来的目标，是构建一套能够在不断变化的物体、布局与 <span class="kw-en">embodiments</span>（具身本体）下可靠执行自由形式自然语言指令的系统。当前两大主流范式从相反方向逼近这一目标：端到端 <span class="kw-en">Vision-Language-Action</span>（视觉-语言-动作，VLA） 模型直接从机器人轨迹中学习 <span class="kw-en">contact-rich</span>（接触丰富）的 <span class="kw-en">visuomotor</span>（视觉运动）控制；而 <span class="kw-en">LLM coding agents</span>（大语言模型编程智能体）则借助语言模型推理来组合显式的感知与控制 API。两种范式各有优势，但也各自给不合适的模块赋予了过多职责：单体 VLA 必须在单一策略内部同时承载语言接地、长时程组合与底层控制，而编程智能体则不得不依赖手工设计或智能体生成的 API 来实现物理上极为精细的交互。图&nbsp;<a href="#fig-2">2</a> 直观展示了我们的应对思路：利用 <span class="kw-en">analytic primitives</span>（解析原语）跨越 <span class="kw-en">deployment perturbations</span>（部署扰动），仅在训练分布仍具信息量的局部 <span class="kw-en">contact-rich</span>（接触丰富）区域内调用 VLA。</p>
+
+<p><strong>端到端 VLA 模型</strong>发展迅速，已从通用机器人策略&nbsp;[<a class="cite-link" href="#bib-brohan2023rt2">1</a>, <a class="cite-link" href="#bib-kim2024openvla">2</a>]演进至 <span class="kw-en">flow-matching</span>（流匹配）与动作推理架构&nbsp;[<a class="cite-link" href="#bib-black2025pi0">3</a>, <a class="cite-link" href="#bib-black2025pi05">4</a>, <a class="cite-link" href="#bib-hung2025nora">5</a>, <a class="cite-link" href="#bib-molmoact2025">6</a>]。它们的强项在于局部、图像条件化的物理接触：例如抓取不规则物体、在紧公差约束下放置，或操纵解析控制器难以稳定处理的固定装置。它们的短板在于超出训练轨迹分布后的部署泛化。一个在分布内任务轨迹上训练出的模型或许懂得如何抓取牛奶盒或拧开水龙头，但一旦出现语义目标被重定向、目标谓词被重新绑定、物体布局发生偏移，或需要将短技能组合为更长流程时，模型便可能失效。在这类 <span class="kw-en">deployment perturbations</span>（部署扰动）下，即便指令或场景绑定已经改变，策略仍可能机械重复训练期熟悉的行为&nbsp;[<a class="cite-link" href="#bib-kim2024openvla">2</a>, <a class="cite-link" href="#bib-black2025pi05">4</a>, <a class="cite-link" href="#bib-pi0-experiment-wild">7</a>]；此外，单次不稳定的接触失败也足以让整个单体 <span class="kw-en">rollout</span>（轨迹展开）彻底脱轨。</p>
+
+<p><strong><span class="kw-en">LLM coding agents</span>（大语言模型编程智能体）与 <span class="kw-en">harnesses</span>（运行框架）</strong>提供了互补的语义与组合推理能力。Code as Policies 与 ProgPrompt 等系统基于精心构建的感知与控制 API 合成可执行程序&nbsp;[<a class="cite-link" href="#bib-liang2023code">8</a>, <a class="cite-link" href="#bib-singh2023progprompt">9</a>]，近期的多模态或智能体变体则以更丰富的感知、工具使用、反馈机制及持久化执行状态拓展了这一思路&nbsp;[<a class="cite-link" href="#bib-gupta2023visprog">10</a>, <a class="cite-link" href="#bib-shi2025maestro">11</a>, <a class="cite-link" href="#bib-fu2026cap">12</a>, <a class="cite-link" href="#bib-zhang2026playful">13</a>]。更广泛地看，<span class="kw-en">coding-agent harnesses</span>（编程智能体运行框架）将模型输出封装在包含工具接口、记忆、校验器、执行循环与反馈通道的结构化运行时中，使智能体能够修正决策、将成功轨迹或失败诊断写回记忆，并在统一的控制界面下编排异构工具&nbsp;[<a class="cite-link" href="#bib-wang2024codeact">14</a>, <a class="cite-link" href="#bib-yang2024sweagent">15</a>, <a class="cite-link" href="#bib-wang2025openhands">16</a>, <a class="cite-link" href="#bib-ning2026code">17</a>]。然而在机器人操作领域，扩展这类系统往往仍意味着不断扩充原语库或技能库；而纯 <span class="kw-en">analytic primitives</span>（解析原语）——即确定性运动学或基于模型的控制器，如逆运动学（IK）搬运、手腕旋转、底盘移动、夹爪张开与释放——依然难以胜任不规则抓取、受限放置以及 <span class="kw-en">articulated-object manipulation</span>（铰接物体操作）。</p>
+
+<p><strong>Harness VLA</strong> 将这种 <span class="kw-en">coding-agent harness</span>（编程智能体运行框架）视角具象化到机器人操作中：保持 <span class="kw-en">primitive library</span>（原语库）小而固定，让智能体学习如何编排它。规划器组合 <span class="kw-en">analytic primitives</span>（解析原语）来处理非接触结构，例如目标接地、自由空间搬运、姿态调整、移动底盘 <span class="kw-en">staging</span>（预定位）、失败尝试后的 <span class="kw-en">re-staging</span>（重新预定位）以及释放；对于 <span class="kw-en">contact-rich</span>（接触丰富）阶段，则通过单一的学习原语 <span class="sc">vla_act</span> 调用 <span class="kw-en">frozen VLA</span>（冻结 VLA）。这使 VLA 从单体轨迹策略转变为可复用的接触专家，无需微调、也无需在部署时扩展原语库，即可将其推广至原始轨迹分布之外的任务。</p>
+
+<figure class="paper-figure" id="fig-2">
+<img src="assets/figures_Abstract_figure.webp" alt="图 2" loading="lazy" decoding="async">
+<figcaption><strong>图 2：</strong><strong>原语组合将 <span class="kw-en">frozen VLA</span>（冻结 VLA）拓展至其轨迹分布之外。</strong><span class="kw-en">Deployment perturbations</span>（部署扰动）将可能的任务配置扩展到冻结 VLA 所覆盖的分布内轨迹之外。直接运行 VLA <span class="kw-en">rollout</span>（轨迹展开）可能试图横跨受扰动空间并在到达目标前失效。相比之下，Harness VLA 将任务分解为局部 <span class="kw-en">contact-rich</span>（接触丰富） VLA 调用与 <span class="kw-en">analytic primitive</span>（解析原语）控制：解析原语感知当前目标、重新接地任务绑定，并引导机器人在与 VLA 兼容的局部区域之间移动；而 <span class="sc">vla_act</span> 仅在这些区域内部的接触丰富阶段被调用。</figcaption>
+</figure>
+
+<p>其中的关键不仅在于暴露 <span class="sc">vla_act</span> 接口，更在于学习何时以及如何使用它。Harness VLA 将 VLA 执行视为可重试的局部尝试：规划器可将机器人 <span class="kw-en">stage</span>（预定位）到有利的局部观测构型，调用 VLA，检查接触结果，并在必要时 <span class="kw-en">re-stage</span>（重新预定位）。<span class="kw-en">agentic harness</span>（智能体运行框架）内的两个记忆模块支撑了这一过程&nbsp;[<a class="cite-link" href="#bib-wang2024codeact">14</a>, <a class="cite-link" href="#bib-yang2024sweagent">15</a>, <a class="cite-link" href="#bib-wang2023voyager">18</a>]：任务特定轨迹保存成功的原语组合以支持 <span class="kw-en">few-shot</span>（少样本）<span class="kw-en">re-grounding</span>（重接地），而 <span class="kw-en">Global Memory</span>（全局记忆）则保存可复用的 <span class="kw-en">success rules</span>（成功规则）与 <span class="kw-en">failure models</span>（失败模型）。该 <span class="kw-en">harness</span>（运行框架）不靠堆砌更多技能，而是教会规划器每个固定原语的适用范围：哪些子问题应交由解析方式处理、何时适合调用 <span class="sc">vla_act</span>，以及接触尝试失败后该如何重新预定位。我们的核心贡献如下：</p>
+
+<ul>
+<li>提出一种记忆增强的 <span class="kw-en">agentic framework</span>（智能体框架），将 <span class="kw-en">frozen VLA</span>（冻结 VLA）作为原语使用。Harness VLA 将 <span class="sc">vla_act</span> 与固定 <span class="kw-en">analytic primitives</span>（解析原语）组合，无需微调 VLA 或在部署时扩充 <span class="kw-en">primitive vocabulary</span>（原语词表），即可把预训练 VLA 从局部 <span class="kw-en">contact-rich</span>（接触丰富）控制拓展至长时程、受扰动的操作任务。</li>
+<li>开展实证分析，揭示当规划器学会如何运用固定原语时，为何小而固定的 <span class="kw-en">primitive library</span>（原语库）便已足够。由规划器安排预定位的重复调用能够重塑脆弱的 VLA 尝试，而 <span class="kw-en">analytic primitives</span>（解析原语）则解决了每个接触丰富阶段周围的大部分非接触结构。</li>
+<li>在标准与受扰动桌面操作、家庭厨房操作以及 <span class="kw-en">clean-to-randomized</span>（洁净到随机化）迁移任务上取得强劲基准表现。Harness VLA 在标准 LIBERO 上保持有竞争力的成功率，在 LIBERO-Pro 与 RoboCasa365 上分别超越最强相关基线 $38.6$ 和 $27.1$ 个百分点，并在 RoboTwin C2R 上达到 $58.4\%$。我们还在双 Franka 机器人上开展了真机实验，直观展示 Harness VLA 的工作机制。</li>
+</ul>
+
+<h2 id="sec-2"><span class="sec-num">2</span>Harness VLA 框架（The Harness VLA Framework）</h2>
+
+<p>面向语言条件化操作的 <span class="kw-en">agentic framework</span>（智能体框架）遵循图&nbsp;<a href="#fig-1">1</a> 所示的系统视图。任务描述、RGB-D 观测与机器人状态被送入 <span class="kw-en">agentic planner</span>（智能体规划器），规划器在固定 <span class="kw-en">primitive library</span>（原语库）上进行推理，并从 <span class="kw-en">Task Specific Memory</span>（任务特定记忆）与 <span class="kw-en">Global Memory</span>（全局记忆）中检索上下文。<span class="kw-en">agentic harness</span>（智能体运行框架）（第&nbsp;<a href="#sub-2-2">2.2</a> 节）通过 JSON 序列化的原语接口将该规划器与仿真器衔接起来，驱动回合制执行循环，将成功的探索轨迹写入 <span class="kw-en">Task Specific Memory</span>（任务特定记忆），并将泛化后的启发式经验提交至 <span class="kw-en">Global Memory</span>（全局记忆）。<span class="kw-en">primitive library</span>（原语库）（第&nbsp;<a href="#sub-2-3">2.3</a> 节）界定了规划器唯一获准调用的操作集合：一组精简的 <span class="kw-en">analytic primitives</span>（解析原语），以及一个结构特殊的 VLA 原语——它封装了用于 <span class="kw-en">contact-rich</span>（接触丰富）交互的预训练 <span class="kw-en">visuomotor</span>（视觉运动）策略。第&nbsp;<a href="#sub-2-1">2.1</a> 节首先形式化定义任务与支撑上述各模块的迭代执行循环。</p>
+
+<h3 id="sub-2-1"><span class="sec-num">2.1</span>问题形式化与智能体执行循环（Problem Formulation and Agentic Execution Loop）</h3>
+
+<p><strong>任务设定。</strong>我们考虑由刚体物理引擎（例如经由 Robosuite 驱动的 MuJoCo）构建的环境 $\mathcal{E}$ 中的语言条件化机器人操作任务。在每个时间步 $t$，环境提供一个多模态观测元组 $o_t = (I_t^{\text{rgb}}, I_t^{\text{d}}, q_t)$，包含智能体视角 RGB 图像 $I_t^{\text{rgb}}$、配准对齐的度量深度图 $I_t^{\text{d}}$，以及机器人 <span class="kw-en">proprioceptive state</span>（本体感知状态） $q_t$（由末端执行器位姿与夹爪状态拼接而成）。一个任务由自然语言描述 $\ell$ 以及二元 <span class="kw-en">completion predicate</span>（完成谓词） $\mathcal{G}$ 定义，后者仅在回合结束时作为稀疏成功信号给出。</p>
+
+<p><strong>智能体执行循环。</strong>如图&nbsp;<a href="#fig-1">1</a> 中的轨迹展开条带所示，一次任务 <span class="kw-en">rollout</span>（轨迹展开）被建模为高层 <span class="kw-en">agentic planner</span>（智能体规划器） $\Pi$ 与底层物理引擎之间的自回归回合制交互。我们不把 <span class="kw-en">visuomotor</span>（视觉运动）策略视为独立的层级，而是将所有底层控制机制——包括冻结预训练 VLA $f_\theta$ 以及所有确定性 <span class="kw-en">operational-space controllers</span>（操作空间控制器）——统一收束至单一预定义 <span class="kw-en">primitive library</span>（原语库） $\mathcal{P}$ 中。</p>
+
+<p>在每个执行回合 $t$，规划器 $\Pi$ 处理当前多模态观测 $o_t$、任务描述 $\ell$，以及从 <span class="kw-en">Task Specific Memory</span>（任务特定记忆）和 <span class="kw-en">Global Memory</span>（全局记忆）中检索到的上下文。作为唯一的认知编排者，$\Pi$ 为选定的原语 $c_t \in \mathcal{P}$ 输出一条结构化 JSON 调用。物理引擎直接接收该调用并在仿真器中执行相应的物理运动，直至满足该原语内部的 <span class="kw-en">post-condition</span>（后置条件）。原语终止后，引擎返回下一观测 $o_{t+1}$ 与更新后的机器人状态 $q_{t+1}$。这一环境-规划器循环持续迭代，直至目标谓词 $\mathcal{G}$ 被满足或最大步数预算耗尽。</p>
+
+<h3 id="sub-2-2"><span class="sec-num">2.2</span>Harness VLA 架构（The Harness VLA Architecture）</h3>
+
+<p>受近期编程智能体通过受控执行-反馈循环使模型决策可执行的启发&nbsp;[<a class="cite-link" href="#bib-wang2024codeact">14</a>, <a class="cite-link" href="#bib-yang2024sweagent">15</a>, <a class="cite-link" href="#bib-wang2025openhands">16</a>]，Harness VLA 将机器人操作封装为类似的 REPL 形式。<span class="kw-en">harness</span>（运行框架）充当规划器与环境之间的运行时契约：它暴露原语模式定义（schema）、将决策序列化为 JSON 指令、执行原语、刷新 RGB-D 与 <span class="kw-en">proprioceptive</span>（本体感知）观测、记录轨迹、检索 <span class="kw-en">Task Specific Memory</span>（任务特定记忆）和 <span class="kw-en">Global Memory</span>（全局记忆）、执行重置与预算策略，并通过基准谓词检查进展&nbsp;[<a class="cite-link" href="#bib-ning2026code">17</a>]。附录&nbsp;<a href="#app-A">A</a> 详述了 REPL 协议，附录&nbsp;<a href="#app-E">E</a> 给出了智能体提示词规范。</p>
+
+<p>由于该 <span class="kw-en">harness</span>（运行框架）将所有细粒度执行委托给 <span class="kw-en">primitive library</span>（原语库），<span class="kw-en">agentic planner</span>（智能体规划器） $\Pi$ 得以完全专注于组合推理。为此，它高度依赖多模态观测通道：RGB 图像支撑定性场景推理（如杂物遮挡、语义身份识别），而配准对齐的深度图与 <span class="kw-en">proprioception</span>（本体感知）则提供用于精确定位的度量空间数据。</p>
+
+<p>我们将智能体在该 <span class="kw-en">harness</span>（运行框架）内的生命周期划分为两个截然不同的阶段：<span class="kw-en">exploratory bootstrapping phase</span>（探索自举阶段）与严格的 <span class="kw-en">deployment evaluation phase</span>（部署评测阶段）。</p>
+
+<p><strong><span class="kw-en">Exploratory Bootstrapping Phase</span>（探索自举阶段）。</strong>智能体在任务的单个参考实例上自主与环境交互，以发现可行解法。在此阶段，规划器 $\Pi$ 独享 <span class="sc">reset</span> 原语的调用权限，并拥有较充裕的挂钟时间预算。由于 <span class="kw-en">primitive vocabulary</span>（原语词表）固定不变，探索工作完全聚焦于迭代组合：发掘学习到的 VLA 原语与确定性 <span class="kw-en">analytic primitives</span>（解析原语）之间的优化编排方式。规划器 $\Pi$ 反复试探不同的 <span class="kw-en">staging</span>（预定位）顺序、接触前位姿、<span class="sc">vla_act</span> 的调用时机以及提前返回终止阈值，观察每次原语调用的物理效果，并在失败后修正路径。</p>
+
+<p>任务成功完成后，智能体将其经验系统性地抽象并写入图&nbsp;<a href="#fig-1">1</a> 所示的两个记忆模块。首先，经过验证的原语调用序列被序列化为 JSONL 格式。该文件显式记录逐步成功的原语调用，并通过用符号化感知查询替代具体空间坐标对其参数化，从而使该序列能够跨不同空间布局复用。这份参数化 JSONL 轨迹存入 <strong><span class="kw-en">Task Specific Memory</span>（任务特定记忆）</strong>，作为后续泛化测试的结构先验。其次，智能体从探索过程中提炼出泛化启发式知识，并提交到持久化的 <strong><span class="kw-en">Global Memory</span>（全局记忆）</strong>中。这一共享知识库显式汇总 <em><span class="kw-en">success rules</span>（成功规则）</em>（例如采用完整任务指令的最优提示策略），同时记录关键 <em><span class="kw-en">failure models</span>（失败模型）</em>（包括 <span class="kw-en">empty-grasp</span>（空抓）执行与虚假成功判定的识别）。这种经验沉淀确保规划器在不同任务中不会重蹈历史覆辙。</p>
+
+<p><strong><span class="kw-en">Deployment Evaluation Phase</span>（部署评测阶段）。</strong>在面对未见过的环境变化（包括位置互换、指令重定向以及跨多个初始状态种子的测试）进行正式评测时，<span class="kw-en">harness</span>（运行框架）施加严格的执行约束：<span class="sc">reset</span> 原语被彻底禁用，操作步数预算大幅收紧。为求解受扰动任务，规划器 $\Pi$ 从 <strong><span class="kw-en">Task Specific Memory</span>（任务特定记忆）</strong>中检索预先生成的 JSONL 轨迹，并利用实时 RGB-D 观测对其进行动态接地；同时参考 <strong><span class="kw-en">Global Memory</span>（全局记忆）</strong>中积累的 <span class="kw-en">success rules</span>（成功规则）与 <span class="kw-en">failure models</span>（失败模型），确定性地执行轨迹。这一严格阶段下的实测表现直接构成了本文报告的基准测试结果，验证了 Harness VLA 框架的整体有效性。</p>
+
+<h3 id="sub-2-3"><span class="sec-num">2.3</span>统一原语接口（Unified Primitive Interface）</h3>
+
+<div class="paper-table-block" id="tab-1">
+  <div class="table-caption"><strong>表 1：</strong><span class="kw-en">Primitive vocabulary</span>（原语词表）。全文统一使用相同的原语名称；RoboCasa365 额外引入移动底盘原语以支持厨房尺度的 <span class="kw-en">staging</span>（预定位）。</div>
+  <div class="table-scroll"><table class="paper-table">
+    <thead><tr><th>原语</th><th>类型</th><th>作用</th></tr></thead>
+    <tbody><tr class="rule-above"><td><span class="sc">move_to</span></td><td><span class="kw-en">Composite</span>（复合）</td><td>调用环境内置求解器，将末端执行器移动至世界坐标系下的笛卡尔目标点。</td></tr><tr><td><span class="sc">move_pose</span></td><td><span class="kw-en">Composite</span>（复合）</td><td>在移动末端执行器的同时协同调节俯仰角等姿态变量，以适应可达性受限构型。</td></tr><tr><td><span class="sc">rotate_wrist</span></td><td><span class="kw-en">Atomic</span>（原子）</td><td>保持当前空间位置不变，施加手腕偏航角（yaw）设定点。</td></tr><tr><td><span class="sc">rotate_pitch</span></td><td><span class="kw-en">Atomic</span>（原子）</td><td>保持当前空间位置不变，施加手腕俯仰角（pitch）设定点。</td></tr><tr><td><span class="sc">set_gripper</span></td><td><span class="kw-en">Atomic</span>（原子）</td><td>在固定步数内将夹爪驱动至张开或闭合设定点。</td></tr><tr><td><span class="sc">release</span></td><td><span class="kw-en">Atomic</span>（原子）</td><td>在释放 <span class="kw-en">post-condition</span>（后置条件）下张开夹爪。</td></tr><tr><td><span class="sc">vla_act</span></td><td>VLA</td><td>以短脉冲方式执行 <span class="kw-en">frozen VLA</span>（冻结 VLA），完成局部 <span class="kw-en">contact-rich</span>（接触丰富）交互。</td></tr><tr class="rule-above"><td><span class="sc">navigate_to</span></td><td><span class="kw-en">Composite</span>（复合）<br>（RoboCasa365）</td><td>将移动底盘驱动至世界坐标系下的目标位置，完成厨房尺度 <span class="kw-en">staging</span>（预定位）。</td></tr><tr><td><span class="sc">move_base</span></td><td><span class="kw-en">Atomic</span>（原子）<br>（RoboCasa365）</td><td>施加开环局部底盘速度设定点，用于精细重定位。</td></tr></tbody>
+  </table></div>
+</div>
+
+<p><span class="kw-en">primitive library</span>（原语库） $\mathcal{P}$ 是暴露给规划器的唯一动作接口。每个原语由单个 JSON 对象触发，在环境内持续执行直至达到内部 <span class="kw-en">post-condition</span>（后置条件），随后连同刷新后的观测一并将控制权交还规划器。本小节末尾给出了 JSON 调用示例。因此，规划器从不直接输出底层力矩、关节目标或 <span class="kw-en">action chunks</span>（动作块），而是选择一个原语，并依据语言指令、RGB-D 观测、<span class="kw-en">proprioception</span>（本体感知）和记忆绑定其参数。</p>
+
+<p>我们将 $\mathcal{P}$ 划分为两个操作原语族。<em><span class="kw-en">Analytic primitives</span>（解析原语）</em>是基于机器人运动学定义的确定性、基于模型的控制器，无需训练数据。它们又细分为 <em><span class="kw-en">composite</span>（复合）</em>原语和 <em><span class="kw-en">atomic</span>（原子）</em>原语：前者接收世界坐标系空间目标并运行内置求解器协调多个自由度；后者将手腕朝向、夹爪状态或底盘速度等单一内在通道驱动至参数化设定点。<em>VLA 原语</em> <span class="sc">vla_act</span> 则是一次学习型策略调用，将提示词与实时相机画面映射为用于局部 <span class="kw-en">contact-rich</span>（接触丰富）行为的 <span class="kw-en">action chunks</span>（动作块）。探索用工具 <span class="sc">reset</span> 仅在自举阶段使用，不计入操作原语。</p>
+
+<p>表&nbsp;<a href="#tab-1">1</a> 列出了全文使用的 <span class="kw-en">primitive vocabulary</span>（原语词表）。共享操作接口包含 6 个 <span class="kw-en">analytic primitives</span>（解析原语）与 1 个 VLA 原语；RoboCasa365 额外使用两个移动底盘原语 <span class="sc">navigate_to</span> 与 <span class="sc">move_base</span> 以支持厨房尺度 <span class="kw-en">staging</span>（预定位）。RoboTwin 双臂执行的细节见附录&nbsp;<a href="#app-B">B</a>。关键在于，<span class="kw-en">primitive vocabulary</span>（原语词表）在评测前即已固定，规划器在部署阶段不得发明新原语。</p>
+
+<p>下方精简的 JSON 契约展示了这一共享接口；附录&nbsp;<a href="#app-B">B</a> 沿用相同原语名，说明了各基准测试下的可用性与实现细节。</p>
+
+<pre class="paper-listing"><code>{&quot;action&quot;: &quot;move_to&quot;,     &quot;xyz&quot;: [&lt;x&gt;,&lt;y&gt;,&lt;z&gt;], ...}
+{&quot;action&quot;: &quot;move_pose&quot;,   &quot;xyz&quot;: [&lt;x&gt;,&lt;y&gt;,&lt;z&gt;], &quot;pose&quot;: &lt;orientation&gt;, ...}
+{&quot;action&quot;: &quot;rotate_wrist&quot;,&quot;target_yaw&quot;: &lt;float&gt;, ...}
+{&quot;action&quot;: &quot;rotate_pitch&quot;,&quot;target_pitch&quot;: &lt;float&gt;, ...}
+{&quot;action&quot;: &quot;set_gripper&quot;, &quot;gripper&quot;: &lt;open|close&gt;, ...}
+{&quot;action&quot;: &quot;release&quot;,     ...}
+{&quot;action&quot;: &quot;navigate_to&quot;, &quot;xy&quot;: [&lt;x&gt;,&lt;y&gt;], ...}
+{&quot;action&quot;: &quot;move_base&quot;,   &quot;forward&quot;: &lt;float&gt;, &quot;lateral&quot;: &lt;float&gt;, &quot;turn&quot;: &lt;float&gt;, ...}
+{&quot;action&quot;: &quot;vla_act&quot;,     &quot;prompt&quot;: &lt;str&gt;, &quot;max_chunks&quot;: &lt;int&gt;,
+                          &quot;stop&quot;: &lt;predicate&gt;}</code></pre>
+
+<p id="para-2-3-1"><span class="para-lead">VLA 驱动的接触原语。</span> <span class="sc">vla_act</span> 是面向 <span class="kw-en">contact-rich</span>（接触丰富）交互的学习型原语。在各基准测试中，<span class="sc">vla_act</span> 覆盖抓取、受限放置、固定装置操纵、按键、抽屉或门操作、插装以及依赖特定 <span class="kw-en">embodiment</span>（具身本体）的接触行为。规划器为其提供任务条件化提示词以及提前返回谓词 $\tau$，<span class="kw-en">frozen VLA</span>（冻结 VLA） $f_\theta$ 随之输出 <span class="kw-en">action chunks</span>（动作块），直至 $\tau$ 被满足或块数预算耗尽。这使得 VLA 专注于充当局部接触专家，而 <span class="kw-en">semantic grounding</span>（语义接地）、空间重绑定、导航、<span class="kw-en">re-staging</span>（重新预定位）和长时程组合仍保持在规划器掌控之下。</p>
+
+<h2 id="sec-3"><span class="sec-num">3</span>实验（Experiments）</h2>
+
+<p>我们围绕两种部署范式与三项机制分析展开实证研究。在 <strong><span class="kw-en">few-shot</span>（少样本）</strong>范式下，Harness VLA 遵循第&nbsp;<a href="#sub-2-2">2.2</a> 节所述的记忆支撑工作流：智能体在一个参考种子上执行任务级自举，将成功的原语轨迹存入 <span class="kw-en">Task Specific Memory</span>（任务特定记忆），并在新种子或扰动条件下对该轨迹重新接地。在 <strong><span class="kw-en">zero-shot</span>（零样本）</strong>范式下，智能体在目标设定下不得检索 <span class="kw-en">Task Specific Memory</span>（任务特定记忆）或 <span class="kw-en">Global Memory</span>（全局记忆），以此检验在线规划器推理与冻结原语接口在缺少任务特定运行框架记忆时的迁移上限。第&nbsp;<a href="#sub-3-1">3.1</a> 节介绍实验配置，第&nbsp;<a href="#sub-3-2">3.2</a> 节汇报 <span class="kw-en">few-shot</span>（少样本）与 <span class="kw-en">zero-shot</span>（零样本）基准表现，第&nbsp;<a href="#sub-3-3">3.3</a> 节深入剖析性能提升背后的机理。我们还在附录&nbsp;<a href="#app-H">H</a> 中额外汇报了采用 GPT-6 Astra 作为规划器骨干模型的 Harness VLA 评测结果。</p>
+
+<h3 id="sub-3-1"><span class="sec-num">3.1</span>实验配置（Experimental Setup）</h3>
+
+<p>我们在四大基准家族上评估 Harness VLA。桌面操作套件为 LIBERO&nbsp;[<a class="cite-link" href="#bib-liu2023libero">19</a>] 与 LIBERO-Pro&nbsp;[<a class="cite-link" href="#bib-Lagrange1788">20</a>]；家庭厨房与双臂操作套件分别为 RoboCasa365&nbsp;[<a class="cite-link" href="#bib-robocasa365">21</a>] 与 RoboTwin C2R&nbsp;[<a class="cite-link" href="#bib-mu2025robotwin">22</a>]。各基准的具体任务划分与种子协议详见附录&nbsp;<a href="#app-C">C</a>，正文聚焦主要实证结果。在所有评测中，规划器均基于相同的固定 <span class="kw-en">primitive vocabulary</span>（原语词表） $\mathcal{P}$（第&nbsp;<a href="#sub-2-3">2.3</a> 节）运行，且不得在部署阶段引入新原语。VLA 原语在保持统一 <span class="sc">vla_act</span> 接口的前提下，分别以面向各基准的冻结策略实例化：LIBERO 与 LIBERO-Pro 采用 RLinf 发布的 <code>pi05_libero130_fullshot</code> $\pi_{0.5}$-SFT 检查点，记为 $\pi_{\mathrm{RLinf}}$&nbsp;[<a class="cite-link" href="#bib-yu2025rlinf">23</a>]；RoboCasa365 采用冻结的 RLDX-1 RoboCasa 检查点&nbsp;[<a class="cite-link" href="#bib-kim2026rldx">24</a>]；RoboTwin C2R 采用我们后训练得到的 LingBot-VLA 检查点&nbsp;[<a class="cite-link" href="#bib-wu2026pragmatic">25</a>]。在下文各表中，<strong>Harness VLA (Codex)</strong> 与 <strong>Harness VLA (CC)</strong> 分别表示搭载 Codex 与 Claude Code 规划器的同一套 <span class="kw-en">harness</span>（运行框架）（<strong>CC</strong> 为 Claude Code 的缩写）。$\pi_{\mathrm{RLinf}}$、RLDX-1 与 LingBot-VLA 行分别作为对应基准上的直接 <span class="kw-en">frozen VLA</span>（冻结 VLA） 基线。VLA 实例化详情见附录&nbsp;<a href="#app-D">D</a>。</p>
+
+<h3 id="sub-3-2"><span class="sec-num">3.2</span>整体基准表现（Overall Benchmark Performance）</h3>
+
+<p id="para-3-2-1"><span class="para-lead">借助 <span class="kw-en">Task Specific Memory</span>（任务特定记忆）的 <span class="kw-en">few-shot</span>（少样本）评测。</span> 我们首先在任务级自举填充 <span class="kw-en">Task Specific Memory</span>（任务特定记忆）后评测 Harness VLA。该设定检验 <span class="kw-en">harness</span>（运行框架）能否复用在参考种子上发现的原语组织结构，同时完全基于当前观测接地所有空间参数。我们考察这种记忆支撑的执行能否在标准 LIBERO 上保持出色的分布内操作性能，在 LIBERO-Pro 的 <span class="kw-en">instruction-redirection</span>（指令重定向）（<strong>T</strong>）与 <span class="kw-en">position-swap</span>（位置互换）（<strong>S</strong>）扰动下保持稳健，并将同一原语接口拓展至 RoboCasa365 家庭厨房操作。</p>
+
+<p><strong>标准 LIBERO。</strong>表&nbsp;<a href="#tab-2">2</a> 给出了四个标准 LIBERO 套件上的结果。Harness VLA (CC) 取得了 $\mathbf{96.0\%}$（$384/400$）的综合成功率，其中在 <span class="sc">Object</span> 上达到 $100.0\%$、在 <span class="sc">LIBERO-10</span> 上达到 $93.0\%$。相比于 <span class="sc">vla_act</span> 内部所使用的冻结 $\pi_{\mathrm{RLinf}}$ 检查点（总体成功率 $95.3\%$），Harness VLA 在保持富有竞争力的标准套件性能的同时，将同一策略封装为可控的原语接口，以应对下文的受扰动评测。</p>
+
+<div class="paper-table-block" id="tab-2">
+  <div class="table-caption"><strong>表 2：</strong>标准 LIBERO 上的成功率（%）。$\pi_{\mathrm{RLinf}}$&nbsp;[<a class="cite-link" href="#bib-yu2025rlinf">23</a>] 与 Harness VLA (CC) 由我们在每个套件 $100$ 次试验（$10$ 个任务 $\times$ $10$ 个种子）上测得。Harness VLA 在 <span class="sc">vla_act</span> 内部使用相同的 RLinf 发布 <code>pi05_libero130_fullshot</code> $\pi_{0.5}$-SFT 检查点。加粗表示各套件或综合列中的最佳方法。</div>
+  <div class="table-scroll"><table class="paper-table">
+    <thead><tr><th>方法</th><th class="num">Spatial</th><th class="num">Object</th><th class="num">Goal</th><th class="num">LIBERO-10</th><th class="num"><strong>综合（Overall）</strong></th></tr></thead>
+    <tbody><tr class="rule-above"><td>OpenVLA&nbsp;[<a class="cite-link" href="#bib-kim2024openvla">2</a>]</td><td class="num">$84.7$</td><td class="num">$88.4$</td><td class="num">$79.2$</td><td class="num">$53.7$</td><td class="num">$76.5$</td></tr><tr><td>NORA&nbsp;[<a class="cite-link" href="#bib-hung2025nora">5</a>]</td><td class="num">$85.6$</td><td class="num">$89.4$</td><td class="num">$80.0$</td><td class="num">$63.0$</td><td class="num">$79.5$</td></tr><tr><td>$\pi_0$&nbsp;[<a class="cite-link" href="#bib-black2025pi0">3</a>]</td><td class="num">$96.8$</td><td class="num">$98.8$</td><td class="num">$95.8$</td><td class="num">$85.2$</td><td class="num">$94.2$</td></tr><tr><td>$\pi_{\mathrm{RLinf}}$</td><td class="num">$\mathbf{99.0}$</td><td class="num">$96.0$</td><td class="num">$97.0$</td><td class="num">$89.0$</td><td class="num">$95.3$</td></tr><tr><td>AtomVLA&nbsp;[<a class="cite-link" href="#bib-sun2026atomvla">26</a>]</td><td class="num">$96.4$</td><td class="num">$99.6$</td><td class="num">$\mathbf{97.6}$</td><td class="num">$94.4$</td><td class="num">$\mathbf{97.0}$</td></tr><tr><td><strong>Harness VLA (CC)</strong></td><td class="num">$97.0$</td><td class="num">$\mathbf{100.0}$</td><td class="num">$94.0$</td><td class="num">$93.0$</td><td class="num">$96.0$</td></tr></tbody>
+  </table></div>
+</div>
+
+<div class="paper-table-block" id="tab-3">
+  <div class="table-caption"><strong>表 3：</strong>LIBERO-Pro 在 <span class="sc">Spatial</span>、<span class="sc">Object</span>、<span class="sc">Goal</span> 与 <span class="sc">LIBERO-10</span> 上面临 <span class="kw-en">instruction-redirection</span>（指令重定向）（<strong>T</strong>）与 <span class="kw-en">position-swap</span>（位置互换）（<strong>S</strong>）扰动时的汇总成功率（%）。每个单元格汇总 $100$ 次试验（$10$ 个任务 $\times$ $10$ 个种子）；“/”表示该单元不可用或未报告。Cap-X 与 RATS 仅报告了六个非 <span class="sc">LIBERO-10</span> 单元，因此其综合值仅对已报告单元取平均。$\pi_{\mathrm{RLinf}}$ 与 Harness VLA 由我们使用 RLinf 发布的 <code>pi05_libero130_fullshot</code> $\pi_{0.5}$-SFT 检查点&nbsp;[<a class="cite-link" href="#bib-yu2025rlinf">23</a>] 测得；Harness VLA 通过 <span class="sc">vla_act</span> 原语暴露该冻结检查点。加粗表示每个评测单元或综合列中的最优已报告方法。</div>
+  <div class="table-scroll"><table class="paper-table">
+    <thead><tr><th>方法</th><th class="num">Spat-T</th><th class="num">Spat-S</th><th class="num">Obj-T</th><th class="num">Obj-S</th><th class="num">Goal-T</th><th class="num">Goal-S</th><th class="num">L10-T</th><th class="num">L10-S</th><th class="num"><strong>综合</strong></th></tr></thead>
+    <tbody><tr class="rule-above"><td>OpenVLA&nbsp;[<a class="cite-link" href="#bib-kim2024openvla">2</a>]</td><td class="num">0.0</td><td class="num">0.0</td><td class="num">0.0</td><td class="num">0.0</td><td class="num">0.0</td><td class="num">0.0</td><td class="num">0.0</td><td class="num">0.0</td><td class="num">0.0</td></tr><tr><td>$\pi_0$&nbsp;[<a class="cite-link" href="#bib-black2025pi0">3</a>]</td><td class="num">0.0</td><td class="num">0.0</td><td class="num">0.0</td><td class="num">2.0</td><td class="num">0.0</td><td class="num">0.0</td><td class="num">0.0</td><td class="num">0.0</td><td class="num">0.3</td></tr><tr><td>$\pi_{0.5}$&nbsp;[<a class="cite-link" href="#bib-black2025pi05">4</a>]</td><td class="num">1.0</td><td class="num">20.0</td><td class="num">1.0</td><td class="num">17.0</td><td class="num">2.0</td><td class="num">38.0</td><td class="num">1.0</td><td class="num">8.0</td><td class="num">11.0</td></tr><tr><td>MolmoAct&nbsp;[<a class="cite-link" href="#bib-molmoact2025">6</a>]</td><td class="num">0.0</td><td class="num">0.0</td><td class="num">0.0</td><td class="num">6.0</td><td class="num">0.0</td><td class="num">0.0</td><td class="num">6.0</td><td class="num">0.0</td><td class="num">1.5</td></tr><tr><td>NORA&nbsp;[<a class="cite-link" href="#bib-hung2025nora">5</a>]</td><td class="num">0.0</td><td class="num">0.0</td><td class="num">0.0</td><td class="num">0.0</td><td class="num">0.0</td><td class="num">0.0</td><td class="num">0.0</td><td class="num">0.0</td><td class="num">0.0</td></tr><tr><td>X-VLA&nbsp;[<a class="cite-link" href="#bib-zheng2025xvla">27</a>]</td><td class="num">0.0</td><td class="num">0.0</td><td class="num">8.0</td><td class="num">2.0</td><td class="num">9.0</td><td class="num">1.0</td><td class="num">10.0</td><td class="num">0.0</td><td class="num">3.8</td></tr><tr><td>AtomVLA&nbsp;[<a class="cite-link" href="#bib-sun2026atomvla">26</a>]</td><td class="num">1.0</td><td class="num">16.0</td><td class="num">0.0</td><td class="num">10.0</td><td class="num">11.0</td><td class="num">2.0</td><td class="num">9.0</td><td class="num">1.0</td><td class="num">6.3</td></tr><tr class="rule-above"><td>Cap-X&nbsp;[<a class="cite-link" href="#bib-fu2026cap">12</a>]</td><td class="num">14.0</td><td class="num">12.0</td><td class="num">18.0</td><td class="num">22.0</td><td class="num">17.0</td><td class="num">26.0</td><td class="num">/</td><td class="num">/</td><td class="num">18.2</td></tr><tr><td>RATS&nbsp;[<a class="cite-link" href="#bib-zhang2026playful">13</a>]</td><td class="num">31.0</td><td class="num">29.0</td><td class="num">63.0</td><td class="num">61.0</td><td class="num">36.0</td><td class="num">43.0</td><td class="num">/</td><td class="num">/</td><td class="num">43.8</td></tr><tr class="rule-above"><td>$\pi_{\mathrm{RLinf}}$</td><td class="num">42.0</td><td class="num">59.0</td><td class="num">71.0</td><td class="num">78.0</td><td class="num">45.0</td><td class="num">42.0</td><td class="num">49.0</td><td class="num">14.0</td><td class="num">50.0</td></tr><tr><td><strong>Harness VLA (Codex)</strong></td><td class="num">81.0</td><td class="num">69.0</td><td class="num"><strong>94.0</strong></td><td class="num"><strong>91.0</strong></td><td class="num">75.0</td><td class="num">66.0</td><td class="num">52.0</td><td class="num">49.0</td><td class="num">72.1</td></tr><tr><td><strong>Harness VLA (CC)</strong></td><td class="num"><strong>94.0</strong></td><td class="num"><strong>80.0</strong></td><td class="num">88.0</td><td class="num">90.0</td><td class="num"><strong>87.0</strong></td><td class="num"><strong>87.0</strong></td><td class="num"><strong>71.0</strong></td><td class="num"><strong>62.0</strong></td><td class="num"><strong>82.4</strong></td></tr></tbody>
+  </table></div>
+</div>
+
+<p><strong>LIBERO-Pro。</strong>表&nbsp;<a href="#tab-3">3</a> 汇报了 LIBERO-Pro 上的汇总结果，涵盖 <span class="sc">Spatial</span>、<span class="sc">Object</span>、<span class="sc">Goal</span> 与 <span class="sc">LIBERO-10</span> 在 <span class="kw-en">instruction-redirection</span>（指令重定向）（<strong>T</strong>）和 <span class="kw-en">position-swap</span>（位置互换）（<strong>S</strong>）两类扰动下的表现。现有端到端 VLA 模型在这些分布偏移下急剧退化，此前报道的最强基线 RATS 在其已报告单元上的综合成功率为 $43.8\%$。Harness VLA 使用 Codex 达到 $72.1\%$，使用 CC 达到 $82.4\%$，在核心对比中较 RATS 提升了 $38.6$ 个百分点。直接运行 $\pi_{\mathrm{RLinf}}$ 基线在相同协议下的综合成功率为 $50.0\%$，说明性能增益并非仅仅来自冻结 VLA 骨干本身。在指令重定向与位置互换两类设定下的全面提升表明，<span class="kw-en">few-shot</span>（少样本）<span class="kw-en">harness</span>（运行框架）已在固定 <span class="kw-en">primitive library</span>（原语库）上习得了可复用的职责分工：规划器能够重新绑定目标，利用 <span class="kw-en">analytic primitives</span>（解析原语）重新预定位场景并处理非接触执行，仅将 VLA 用于局部 <span class="kw-en">contact-rich</span>（接触丰富）操作。</p>
+
+<p><strong>RoboCasa365。</strong>RoboCasa365 将评测从桌面操作拓展至包含移动底盘 <span class="kw-en">staging</span>（预定位）、铰接固定装置以及更长复合流程的家庭厨房任务。表&nbsp;<a href="#tab-4">4</a> 将 Harness VLA 与先前 RoboCasa365 论文报告的结果以及用于核心对比的 RLDX-1 基线进行了比较。RLDX-1 的综合成功率为 $30.0\%$，而 Harness VLA 在 Codex 下达到 $57.1\%$、在 CC 下达到 $48.6\%$；因此 Codex 实例化版本较 RLDX-1 提升了 $27.1$ 个百分点。这些提升与预期的任务分解一致：规划器负责导航、<span class="kw-en">staging</span>（预定位）及局部失败后的 <span class="kw-en">re-staging</span>（重新预定位），冻结 VLA 则始终担任局部 <span class="kw-en">contact-rich</span>（接触丰富）原语。</p>
+
+<div class="paper-table-block" id="tab-4">
+  <div class="table-caption"><strong>表 4：</strong>RoboCasa365 成功率（%）。分隔线上方的基线行取自对应先前论文在 <span class="sc">Atomic-Seen</span>、<span class="sc">Composite-Seen</span> 与 <span class="sc">Composite-Unseen</span> 上报告的结果，其中 RLDX-1 在我们的协议下作为直接 <span class="kw-en">frozen VLA</span>（冻结 VLA） 基线评测。Harness VLA 仅使用一个参考种子进行自举；报告评测在三个划分的全部任务上各使用五个留出种子 $s_1$–$s_5$，共 $250$ 次 <span class="kw-en">rollout</span>（轨迹展开）。加粗表示各划分中的最优方法。</div>
+  <div class="table-scroll"><table class="paper-table">
+    <thead><tr><th>方法</th><th class="num">Atomic-Seen</th><th class="num">Composite-Seen</th><th class="num">Composite-Unseen</th><th class="num"><strong>综合（Overall）</strong></th></tr></thead>
+    <tbody><tr class="rule-above"><td>RLDX-1&nbsp;[<a class="cite-link" href="#bib-kim2026rldx">24</a>]</td><td class="num">$60.0$</td><td class="num">$21.3$</td><td class="num">$5.0$</td><td class="num">$30.0$</td></tr><tr><td>WorldDreamer&nbsp;[<a class="cite-link" href="#bib-wang2024worlddreamer">28</a>]</td><td class="num">$66.3$</td><td class="num">$26.7$</td><td class="num">$9.0$</td><td class="num">$35.3$</td></tr><tr><td>$\pi_{0.5}$&nbsp;[<a class="cite-link" href="#bib-black2025pi05">4</a>]</td><td class="num">$39.6$</td><td class="num">$7.1$</td><td class="num">$1.2$</td><td class="num">$16.9$</td></tr><tr><td>$\pi_0$&nbsp;[<a class="cite-link" href="#bib-black2025pi0">3</a>]</td><td class="num">$34.6$</td><td class="num">$6.1$</td><td class="num">$1.1$</td><td class="num">$14.8$</td></tr><tr class="rule-above"><td><strong>Harness VLA (Codex)</strong></td><td class="num">$\mathbf{92.2}$</td><td class="num">$\mathbf{61.3}$</td><td class="num">$13.8$</td><td class="num">$\mathbf{57.2}$</td></tr><tr><td><strong>Harness VLA (CC)</strong></td><td class="num">$80.0$</td><td class="num">$47.5$</td><td class="num">$\mathbf{15.0}$</td><td class="num">$48.8$</td></tr></tbody>
+  </table></div>
+</div>
+
+<p id="para-3-2-2"><span class="para-lead">无自举运行框架记忆的 <span class="kw-en">zero-shot</span>（零样本）评测。</span> <strong>LIBERO-Pro Goal。</strong>为剥离在线规划器推理与自举运行框架记忆各自的贡献，我们在严格 <span class="kw-en">zero-shot</span>（零样本）设定下评测 <span class="sc">LIBERO-Pro Goal</span>——智能体既不检索目标设定下的 <span class="kw-en">Task Specific Memory</span>（任务特定记忆），也不检索对应的 <span class="kw-en">Global Memory</span>（全局记忆）。表&nbsp;<a href="#tab-5">5</a> 显示，<span class="kw-en">zero-shot</span>（零样本） Harness VLA (CC) 在两类扰动下均优于 Cap-X：在位置互换（Pos-S）上达到 $31.0\%$、在指令重定向（Task-T）上达到 $79.0\%$，而 Cap-X 分别为 $25.6\%$ 与 $16.8\%$。对照表&nbsp;<a href="#tab-3">3</a> 中的 <span class="kw-en">few-shot</span>（少样本） <span class="sc">Goal</span> 单元，可以清楚看到自举记忆的价值：没有这份记忆时，规划器在指令重定向下仍保留了绝大部分语义重绑定能力（Goal-T 上零样本 $79.0\%$ 对比少样本 $87.0\%$），但在位置互换下显著下降（Goal-S 上零样本 $31.0\%$ 对比少样本 $87.0\%$）。这一差距说明，空间扰动下的操作强烈受益于探索阶段发现的任务特定原语组织：由 <span class="kw-en">analytic primitives</span>（解析原语）在接触丰富阶段前后提供定位、<span class="kw-en">staging</span>（预定位）、搬运与释放，而 <span class="sc">vla_act</span> 则在习得的交互点被调用并可在失败后重新预定位。</p>
+
+<div class="paper-table-block" id="tab-5">
+  <div class="table-caption"><strong>表 5：</strong><span class="sc">LIBERO-Pro Goal</span> 逐任务成功率（%）：<span class="kw-en">zero-shot</span>（零样本） Harness VLA (CC)（不检索 <span class="kw-en">Task Specific Memory</span>（任务特定记忆），每任务 $10$ 个种子）对比 Cap-X&nbsp;[<a class="cite-link" href="#bib-fu2026cap">12</a>]。<strong>Pos</strong> 表示位置互换（S），<strong>Task</strong> 表示指令重定向（T）。加粗表示同一设定下各任务列或平均列的胜出方法。</div>
+  <div class="table-scroll"><table class="paper-table">
+    <thead><tr><th><strong>设定</strong></th><th><strong>方法</strong></th><th class="num"><strong>Task 0</strong></th><th class="num"><strong>Task 1</strong></th><th class="num"><strong>Task 2</strong></th><th class="num"><strong>Task 3</strong></th><th class="num"><strong>Task 4</strong></th><th class="num"><strong>Task 5</strong></th><th class="num"><strong>Task 6</strong></th><th class="num"><strong>Task 7</strong></th><th class="num"><strong>Task 8</strong></th><th class="num"><strong>Task 9</strong></th><th class="num"><strong>平均</strong></th></tr></thead>
+    <tbody><tr class="rule-above"><td><strong>Pos (S)</strong></td><td>Cap-X</td><td class="num">$0.0$</td><td class="num">$4.0$</td><td class="num">$0.0$</td><td class="num">$\mathbf{36.0}$</td><td class="num">$22.0$</td><td class="num">$\mathbf{60.0}$</td><td class="num">$4.0$</td><td class="num">$2.0$</td><td class="num">$62.0$</td><td class="num">$\mathbf{66.0}$</td><td class="num">$25.6$</td></tr><tr><td></td><td>Harness VLA (CC)</td><td class="num">$0.0$</td><td class="num">$\mathbf{10.0}$</td><td class="num">$0.0$</td><td class="num">$20.0$</td><td class="num">$\mathbf{90.0}$</td><td class="num">$0.0$</td><td class="num">$\mathbf{10.0}$</td><td class="num">$\mathbf{80.0}$</td><td class="num">$\mathbf{100.0}$</td><td class="num">$0.0$</td><td class="num">$\mathbf{31.0}$</td></tr><tr class="rule-above"><td><strong>Task (T)</strong></td><td>Cap-X</td><td class="num">$0.0$</td><td class="num">$0.0$</td><td class="num">$10.0$</td><td class="num">$38.0$</td><td class="num">$12.0$</td><td class="num">$4.0$</td><td class="num">$34.0$</td><td class="num">$12.0$</td><td class="num">$40.0$</td><td class="num">$18.0$</td><td class="num">$16.8$</td></tr><tr><td></td><td>Harness VLA (CC)</td><td class="num">$\mathbf{10.0}$</td><td class="num">$\mathbf{100.0}$</td><td class="num">$\mathbf{90.0}$</td><td class="num">$\mathbf{100.0}$</td><td class="num">$\mathbf{20.0}$</td><td class="num">$\mathbf{80.0}$</td><td class="num">$\mathbf{90.0}$</td><td class="num">$\mathbf{100.0}$</td><td class="num">$\mathbf{100.0}$</td><td class="num">$\mathbf{100.0}$</td><td class="num">$\mathbf{79.0}$</td></tr></tbody>
+  </table></div>
+</div>
+
+<p><strong>RoboTwin C2R。</strong>RoboTwin C2R 评估 <span class="kw-en">zero-shot</span>（零样本）<span class="kw-en">clean-to-randomized</span>（洁净到随机化）迁移：智能体从洁净设定获取一条 <span class="kw-en">Task Specific Memory</span>（任务特定记忆）轨迹并直接迁移到随机化任务实例上，不在随机化设定中进行自举、额外任务探索或 VLA 微调。此处的 <span class="sc">vla_act</span> 后端为 LingBot-VLA（我们的 RoboTwin 专用 VLA 检查点）；后训练完成后即予冻结，供直接 VLA 基线与 Harness VLA 评测共同使用。表&nbsp;<a href="#tab-6">6</a> 将 C2R 成功率与代表性 VLA 基线进行对比：直接运行的 LingBot-VLA 取得 $50.4\%$，而 Harness VLA 将同一冻结后端在 Codex 下提升至 $58.0\%$、在 CC 下提升至 $58.4\%$。表中同时列出了其他外部 VLA 基线作为参考。</p>
+
+<div class="paper-table-block" id="tab-6">
+  <div class="table-caption"><strong>表 6：</strong>RoboTwin C2R 成功率（%）。LingBot-VLA 是我们后训练的 RoboTwin VLA 检查点，直接评测而不经过智能体级分解，同时也作为 Harness VLA 的冻结 <span class="sc">vla_act</span> 后端。其余 VLA 行为代表性外部基线。Harness VLA 在 $50$ 个任务上评测，每任务 $5$ 个随机化种子。加粗表示最优方法。</div>
+  <div class="table-scroll"><table class="paper-table">
+    <thead><tr><th>基准</th><th class="num">GR00T-N1.7&nbsp;[<a class="cite-link" href="#bib-bjorck2025gr00t">29</a>]</th><th class="num">$\pi_{0.5}$&nbsp;[<a class="cite-link" href="#bib-black2025pi05">4</a>]</th><th class="num">StarVLA&nbsp;[<a class="cite-link" href="#bib-community2026starvla">30</a>]</th><th class="num">LingBot-VLA&nbsp;[<a class="cite-link" href="#bib-wu2026pragmatic">25</a>]</th><th class="num"><strong>Harness VLA (Codex)</strong></th><th class="num"><strong>Harness VLA (CC)</strong></th></tr></thead>
+    <tbody><tr class="rule-above"><td>RoboTwin C2R</td><td class="num">$20.7$</td><td class="num">$47.9$</td><td class="num">$10.6$</td><td class="num">$50.4$</td><td class="num">$58.0$</td><td class="num">$\mathbf{58.4}$</td></tr></tbody>
+  </table></div>
+</div>
+
+<h3 id="sub-3-3"><span class="sec-num">3.3</span>实验分析（Experiment Analysis）</h3>
+
+<figure class="paper-figure" id="fig-3">
+<div class="fig-grid cols-6"><div><div class="fig-cell-head"><strong>Obj Std</strong></div><img src="assets/figures_object_t4_std.webp" alt="Obj Std" loading="lazy" decoding="async"></div><div><div class="fig-cell-head"><strong>Obj-T $\pi_{\mathrm{RLinf}}$</strong></div><img src="assets/figures_object_t4_pi0pert.webp" alt="Obj-T $\pi_{\mathrm{RLinf}}$" loading="lazy" decoding="async"></div><div><div class="fig-cell-head"><strong>Obj-T Ours</strong></div><img src="assets/figures_object_t4_hybpert.webp" alt="Obj-T Ours" loading="lazy" decoding="async"></div><div><div class="fig-cell-head"><strong>Goal Std</strong></div><img src="assets/figures_goal_t2_std.webp" alt="Goal Std" loading="lazy" decoding="async"></div><div><div class="fig-cell-head"><strong>Goal-S $\pi_{\mathrm{RLinf}}$</strong></div><img src="assets/figures_goal_t2_pi0pert.webp" alt="Goal-S $\pi_{\mathrm{RLinf}}$" loading="lazy" decoding="async"></div><div><div class="fig-cell-head"><strong>Goal-S Ours</strong></div><img src="assets/figures_goal_t2_hybpert.webp" alt="Goal-S Ours" loading="lazy" decoding="async"></div></div>
+<figcaption><strong>图 3：</strong>两个 LIBERO-Pro 单元的终止状态帧。前三幅对比标准 <span class="sc">Object</span> 任务上的 $\pi_{\mathrm{RLinf}}$、任务扰动版 <span class="sc">Object-Pro</span> 上的 $\pi_{\mathrm{RLinf}}$ 以及同一扰动任务上的 Harness VLA：当任务描述重定向目标而视觉场景保持相似时，$\pi_{\mathrm{RLinf}}$ 重复标准行为而非遵循新指令。后三幅展示位置互换扰动版 <span class="sc">Goal-Pro</span> 任务上的类似对比：布局改变后 $\pi_{\mathrm{RLinf}}$ 仍盲目将物体移向训练期区域，而 Harness VLA 通过 <span class="kw-en">agentic planner</span>（智能体规划器） $\Pi$ 重新接地目标，用 <span class="kw-en">analytic primitives</span>（解析原语）完成 <span class="kw-en">staging</span>（预定位），并仅在局部 <span class="kw-en">contact-rich</span>（接触丰富）操作中调用 <span class="sc">vla_act</span>。</figcaption>
+</figure>
+
+<p>我们通过三项核心发现剖析上述结果的成因。核心发现&nbsp;1 聚焦于规划器实现的语义与场景重接地；核心发现&nbsp;2 研究规划器安排预定位的 <span class="sc">vla_act</span> 调用与重试；核心发现&nbsp;3 研究 <span class="kw-en">analytic primitives</span>（解析原语）如何将非接触执行与 <span class="kw-en">contact-rich</span>（接触丰富）控制隔离开来。除非另行说明，以下分析均以 Harness VLA (CC) 为代表实例，且不失一般性：Codex 与 CC 共享同一 <span class="kw-en">harness</span>（运行框架）、记忆接口、<span class="kw-en">primitive library</span>（原语库）、冻结 VLA 接口及评测协议，仅规划器骨干模型不同。LIBERO 家族分析采用与主评测相同的 $\pi_{\mathrm{RLinf}}$ 检查点，非 LIBERO 分析则采用各自基准对应的冻结 VLA 原语。</p>
+
+<p id="para-3-3-1"><span class="para-lead">核心发现 1：规划器级的 <span class="kw-en">semantic re-grounding</span>（语义重接地）恢复了任务条件化行为。</span> 表&nbsp;<a href="#tab-3">3</a> 中 Harness VLA 相对端到端 VLA 的巨大领先是在未改动 <span class="kw-en">visuomotor</span>（视觉运动）骨干的前提下实现的。$\pi_{\mathrm{RLinf}}$ 本身已能求解这些任务的标准变体，但图&nbsp;<a href="#fig-3">3</a> 表明其行为对任务描述与当前场景绑定的条件依赖很弱。在任务扰动的 <span class="sc">Object-Pro</span> 案例中，视觉场景与原版相近而指令将目标重定向，但 $\pi_{\mathrm{RLinf}}$ 仍重复标准行为而无视新描述；在位置互换扰动的 <span class="sc">Goal-Pro</span> 案例中，物体布局发生变化，但 $\pi_{\mathrm{RLinf}}$ 依然把物体移向训练期对应的区域。Harness VLA 在规划器层显式实现 <span class="kw-en">semantic grounding</span>（语义接地）：规划器 $\Pi$ 解析任务描述、从实时 RGB-D 观测中解析当前接触目标、借助 <span class="kw-en">analytic primitives</span>（解析原语）完成 <span class="kw-en">staging</span>（预定位）与重定位，并仅在局部 <span class="kw-en">contact-rich</span>（接触丰富）阶段调用或重新调用 <span class="sc">vla_act</span>（核心发现&nbsp;2）。由此，语义与场景级推理交由规划器负责，冻结 VLA 只需在规划器给定的绑定下执行接触丰富操作。</p>
+
+<p id="para-3-3-2"><span class="para-lead">核心发现 2：规划器安排预定位的 VLA 调用提升了冻结策略的可靠性。</span> 在 Harness VLA 中，规划器并不把 VLA 当作一次性黑盒调用。尽管 VLA 是稀疏调用而非连续控制器，但每次调用都是规划器选定的局部 <span class="kw-en">contact-rich</span>（接触丰富）尝试，其 <span class="kw-en">staging</span>（预定位）状态往往决定冻结策略能否成功。因此，规划器 $\Pi$ 将 <span class="sc">vla_act</span> 视为可重新预定位、可重试的局部接触丰富原语：给定所需接触目标（待操作的物体、固定装置或局部交互区域），规划器先用 <span class="kw-en">analytic primitives</span>（解析原语）将机器人置于可行的接触前构型，调用 VLA，观察产生的接触状态，再决定下一步是推进任务还是重塑本次局部尝试。</p>
+
+<figure class="paper-figure" id="fig-4">
+<div class="fig-grid cols-3"><div><img src="assets/figures_exp_analysis_vla_invoke_success.webp" alt="图 4" loading="lazy" decoding="async"><div class="fig-subcap"><span class="sc">LIBERO-Pro</span></div></div><div><img src="assets/figures_exp_analysis_robocasa_vla_invoke.webp" alt="图 4" loading="lazy" decoding="async"><div class="fig-subcap"><span class="sc">RoboCasa365</span></div></div><div><img src="assets/figures_exp_analysis_robotwin_vla_invoke.webp" alt="图 4" loading="lazy" decoding="async"><div class="fig-subcap"><span class="sc">RoboTwin C2R</span></div></div></div>
+<figcaption><strong>图 4：</strong><span class="sc">LIBERO-Pro</span></figcaption>
+</figure>
+
+<p id="para-3-3-3"><span class="para-lead">第一，<span class="kw-en">staging</span>（预定位）恢复了与 VLA 兼容的局部状态。</span> 在 <span class="kw-en">semantic retargeting</span>（语义重定向）与 <span class="kw-en">spatial-layout shifts</span>（空间布局偏移）等 <span class="kw-en">deployment perturbations</span>（部署扰动）下，原始 VLA 视角或接触前位姿可能不再以熟悉的构型呈现正确接触目标。通过在当前场景周围对机器人进行 <span class="kw-en">re-staging</span>（重新预定位），<span class="kw-en">agentic planner</span>（智能体规划器） $\Pi$ 在维持正确语义绑定的同时，把目标重新拉回与 VLA 兼容的局部观测视野中。这一机制解释了为何 <span class="kw-en">harness</span>（运行框架）无需改动权重即可提升冻结 VLA：它学习的是“让 VLA 从何处开始行动”，而非要求策略独自消化全部分布偏移。</p>
+
+<p id="para-3-3-4"><span class="para-lead">第二，重试将接触失败局限在局部。</span> 由于 VLA 执行具有随机性且短时程物理接触本身较为脆弱，单次尝试失败不应导致整个 <span class="kw-en">rollout</span>（轨迹展开）前功尽弃。Harness VLA 将这类失误隔离在当前 <span class="kw-en">contact-rich</span>（接触丰富）子任务内部：规划器能够察觉不完整或不稳定的结果，重新预定位机器人并再次调用 <span class="sc">vla_act</span>，而不让瞬态失败在单体长时程策略中不断放大。可见，重复调用 VLA 并非连续底层控制，而是由规划器选择的稀疏尝试，使接触丰富执行具备可恢复性。</p>
+
+<figure class="paper-figure" id="fig-5">
+<div class="fig-grid cols-6"><div><img src="assets/figures_exp_analysis_Figure2_MOVE_TO.webp" alt="图 5" loading="lazy" decoding="async"></div><div><img src="assets/figures_exp_analysis_Figure2_RELEASE.webp" alt="图 5" loading="lazy" decoding="async"></div><div><img src="assets/figures_exp_analysis_Figure2_VLA.webp" alt="图 5" loading="lazy" decoding="async"></div><div><img src="assets/figures_exp_analysis_Figure2_MOVE_TO2.webp" alt="图 5" loading="lazy" decoding="async"></div><div><img src="assets/figures_exp_analysis_Figure2_VLA3.webp" alt="图 5" loading="lazy" decoding="async"></div><div><img src="assets/figures_exp_analysis_Figure2_MOVE_TO_RELEASE.webp" alt="图 5" loading="lazy" decoding="async"></div></div>
+<div class="fig-grid cols-6"><div><img src="assets/figures_exp_analysis_Figure1_VLA.webp" alt="图 5" loading="lazy" decoding="async"></div><div><img src="assets/figures_exp_analysis_Figure1_Navigate_to.webp" alt="图 5" loading="lazy" decoding="async"></div><div><img src="assets/figures_exp_analysis_Figure1_VLA2.webp" alt="图 5" loading="lazy" decoding="async"></div><div><img src="assets/figures_exp_analysis_Figure1_MOVE_BASE.webp" alt="图 5" loading="lazy" decoding="async"></div><div><img src="assets/figures_exp_analysis_Figure1_VLA3.webp" alt="图 5" loading="lazy" decoding="async"></div><div><img src="assets/figures_exp_analysis_Figure1_VLA4.webp" alt="图 5" loading="lazy" decoding="async"></div></div>
+<figcaption><strong>图 5：</strong><strong>自适应 VLA 调用的代表性 <span class="kw-en">rollout</span>（轨迹展开）帧。</strong>上行：<span class="sc">LIBERO-Pro Object</span> 任务 4 上的 Harness VLA 轨迹展开。当中途抓取或放置尝试将牛奶盒留在篮外或仅部分落入篮内时，规划器围绕牛奶盒多次调用 <span class="sc">vla_act</span>；在重新预定位末端执行器并重试局部 <span class="kw-en">contact-rich</span>（接触丰富）操作后，牛奶盒最终稳妥放入篮中。下行：RoboCasa365 <span class="sc">PreSoakPan</span> 轨迹展开。规划器围绕平底锅调整移动底盘与机械臂位姿，反复重试 <span class="sc">vla_act</span> 直至获得稳定抓取、将锅放入水槽，随后再次调用 <span class="sc">vla_act</span> 拧开水龙头。这些实例表明，重复的 VLA 调用不是连续控制，而是嵌入解析导航、<span class="kw-en">staging</span>（预定位）与验证过程中的规划器选定接触尝试。</figcaption>
+</figure>
+
+<p>图&nbsp;<a href="#fig-4">4</a> 通过限制单回合允许的最大 VLA 原语调用次数，为这一效应提供了汇总证据。仅需少量规划器选定的调用即可超越对应的冻结策略基线，而追加调用则在更长、接触更密集的任务上进一步拉高成功率。图&nbsp;<a href="#fig-5">5</a> 给出了曲线背后的典型案例：规划器观察到不完整或不稳定的接触结果，重新预定位机械臂或底盘，并再次调用 <span class="sc">vla_act</span> 发起下一次局部接触尝试。综合来看，VLA 的调用保持稀疏，但对其进行重新预定位并再次触发的能力正是该 <span class="kw-en">harness</span>（运行框架）鲁棒性的核心所在。</p>
+
+<p id="para-3-3-5"><span class="para-lead">核心发现 3：<span class="kw-en">Analytic primitives</span>（解析原语）将非接触执行与 <span class="kw-en">contact-rich</span>（接触丰富）控制隔离开来。</span> <span class="kw-en">Analytic primitives</span>（解析原语）并不在接触丰富操作上取代 VLA，而是承接任务外围的非接触结构：自由空间搬运、<span class="kw-en">pre-contact staging</span>（接触前预定位）、手腕或底盘转向、退避以及接触后重定位。这使得规划器能够把 <span class="sc">vla_act</span> 留给真正需要学习型 <span class="kw-en">visuomotor</span>（视觉运动）控制的局部接触丰富阶段，包括抓取、受限放置、按键、拧水龙头、开关抽屉以及咖啡机操作。</p>
+
+<p>一旦机器人与目标建立稳定接触，规划器 $\Pi$ 便可调用 <span class="kw-en">analytic primitives</span>（解析原语）将机器人移动、旋转或导航至下一相关区域，待进入下一个接触丰富阶段时再调用 VLA。附录&nbsp;<a href="#app-F">F</a> 报告了详细的原语调用统计。因此，解析原语词表本身并不直接解决接触丰富操作，但它大幅拓展了同一冻结 VLA 得以复用的前提条件。通过接管每次局部交互前后的非接触上下文，规划器避免了让 VLA 独自承担长时程组合、场景级接地以及轨迹展开中每一步中间运动的重担。</p>
+
+<figure class="paper-figure" id="fig-6">
+<img src="assets/figures_exp_analysis_all_finisher.webp" alt="图 6" loading="lazy" decoding="async">
+<figcaption><strong>图 6：</strong><strong>各基准的任务完成归因。</strong>柱状图展示了在所有成功 <span class="kw-en">rollout</span>（轨迹展开）中，最终基准 <span class="kw-en">completion predicate</span>（完成谓词）是在 <span class="kw-en">analytic primitive</span>（解析原语）之后触发（蓝色）还是在 VLA 原语之后触发（橙色）的比例。LIBERO-Pro 系列任务大多在 VLA 建立稳定接触后由解析原语收尾，而 RoboCasa365 与 RoboTwin C2R 包含更多末端接触丰富操作，如固定装置操纵、受限放置或双臂物体交互。</figcaption>
+</figure>
+
+<p>图&nbsp;<a href="#fig-6">6</a> 按触发最终基准 <span class="kw-en">completion predicate</span>（完成谓词）的原语类别拆分成功轨迹展开，为这种分工提供了定量归因。LIBERO-Pro 系列任务通常在接触建立后，由解析搬运、释放或重定位完成收尾；而在 RoboCasa365 与 RoboTwin C2R 中，最终谓词往往直接取决于一项接触丰富操作，因此成功轨迹更频繁地在 VLA 原语内部结束。图&nbsp;<a href="#fig-7">7</a> 给出了典型示例：解析原语将执行局部化、暴露失败或不完整的接触，并将机器人移回适合再次调用 <span class="sc">vla_act</span> 的构型。这些证据共同指向同一套分工逻辑：解析原语围绕接触丰富阶段组织任务全局，而 VLA 专注负责需要学习型视觉运动控制的阶段。</p>
+
+<figure class="paper-figure" id="fig-7">
+<div class="fig-grid cols-6"><div><img src="assets/figures_exp_analysis_Figure3_VLA1.webp" alt="图 7" loading="lazy" decoding="async"></div><div><img src="assets/figures_exp_analysis_Figure3_MOVE_TO2.webp" alt="图 7" loading="lazy" decoding="async"></div><div><img src="assets/figures_exp_analysis_Figure3_VLA3.webp" alt="图 7" loading="lazy" decoding="async"></div><div><img src="assets/figures_exp_analysis_Figure3_MOVE_TO4.webp" alt="图 7" loading="lazy" decoding="async"></div><div><img src="assets/figures_exp_analysis_Figure3_MOVE_TO5.webp" alt="图 7" loading="lazy" decoding="async"></div><div><img src="assets/figures_exp_analysis_Figure3_RELEASE6.webp" alt="图 7" loading="lazy" decoding="async"></div></div>
+<div class="fig-grid cols-6"><div><img src="assets/figures_exp_analysis_Figure4_VLA1.webp" alt="图 7" loading="lazy" decoding="async"></div><div><img src="assets/figures_exp_analysis_Figure4_NAVIGATE_TO2.webp" alt="图 7" loading="lazy" decoding="async"></div><div><img src="assets/figures_exp_analysis_Figure4_NAVIGATE_TO3.webp" alt="图 7" loading="lazy" decoding="async"></div><div><img src="assets/figures_exp_analysis_Figure4_MOVE_TO4.webp" alt="图 7" loading="lazy" decoding="async"></div><div><img src="assets/figures_exp_analysis_Figure4_VLA5.webp" alt="图 7" loading="lazy" decoding="async"></div><div><img src="assets/figures_exp_analysis_Figure4_MOVE_TO_NAVIGATE_TO.webp" alt="图 7" loading="lazy" decoding="async"></div></div>
+<figcaption><strong>图 7：</strong><strong>围绕 <span class="kw-en">contact-rich</span>（接触丰富）阶段进行解析分解的代表性 <span class="kw-en">rollout</span>（轨迹展开）帧。</strong>上行：在 <span class="sc">LIBERO-10-Pro</span> 位置互换任务中，智能体先调用 <span class="sc">vla_act</span> 并开始向篮子移动，随后在 <span class="sc">move_to</span> 期间检测到 VLA 并未真正抓起奶油奶酪盒；规划器退回原处重试 <span class="sc">vla_act</span>，抓取成功后借助 <span class="sc">move_to</span> 与 <span class="sc">release</span> 完成该子任务。下行：在 RoboCasa <span class="sc">SteamInMicrowave</span> 复合已见任务中，智能体先用 <span class="sc">vla_act</span> 成功抓起碗，经过搜索与重定位锁定微波炉，调用 <span class="sc">vla_act</span> 将碗放进炉腔，再用 <span class="sc">move_to</span> 推入并关门，最后结合 <span class="sc">move_to</span> 与 <span class="sc">navigate_to</span> 按下开关。</figcaption>
+</figure>
+
+<h2 id="sec-4"><span class="sec-num">4</span><span class="kw-en">Flash Mode</span>（极速模式）与真机部署（Flash Mode and Real-World Deployment）</h2>
+
+<p>Harness VLA 将记忆引导的原语接口延伸至两类部署场景：<span class="kw-en">Flash Mode</span>（极速模式）无需在线智能体规划即可执行预编排流程；而物理真机部署则沿用了冻结接触技能与任务级协调之间的同样分工。</p>
+
+<h3 id="sub-4-1"><span class="sec-num">4.1</span><span class="kw-en">Flash Mode</span>（极速模式）（Flash Mode）</h3>
+
+<p><span class="kw-en">Flash Mode</span>（极速模式）通过记录动作顺序、VLA 提示词及非空间参数的 <span class="kw-en">task card</span>（任务卡片）来复用成功的原语序列。空间路点以相对于任务相关物体或目的地的偏置形式存储。部署时，VLM 在 RGB 图像中识别这些目标；系统借助对应深度图与相机标定参数将其图像位置反投影为三维坐标，随即更新路点并按顺序调用已记录的原语，全程无需在线智能体规划。抓取检查与有限次数重试预先固化在流程中。</p>
+
+<p>对于每个任务，我们将所有可用的成功智能体运行轨迹编译为候选卡片：提取其中的原语序列，并识别每个动作涉及的物体与目的地。随后回放各候选卡片，保留实测成功率最高的一张卡片，记为 Flash Mode (max)，并在该任务的全部种子上统一使用这一张卡片。<span class="kw-en">Flash Mode</span>（极速模式）目前面向子目标顺序固定且物体可直接定位的简单任务。它能够回放较长的固定流程，但一旦出现新子目标、动作重排或未预见的异常恢复，仍需在线规划。附录&nbsp;<a href="#app-G">G</a> 详细说明了在用于报告的相同种子上进行卡片生成与筛选的过程。</p>
+
+<figure class="paper-figure" id="fig-8">
+<div class="fig-row-label"><strong>VLA fullshot（端到端全流程）</strong></div>
+<div class="fig-grid cols-3"><div><img src="assets/figures_real_world_19.webp" alt="图 8" loading="lazy" decoding="async"></div><div><img src="assets/figures_real_world_20.webp" alt="图 8" loading="lazy" decoding="async"></div><div><img src="assets/figures_real_world_21.webp" alt="图 8" loading="lazy" decoding="async"></div></div>
+<div class="fig-row-label"><strong>Harness VLA（在线规划）</strong></div>
+<div class="fig-grid cols-3"><div><img src="assets/figures_real_world_01.webp" alt="图 8" loading="lazy" decoding="async"></div><div><img src="assets/figures_real_world_02.webp" alt="图 8" loading="lazy" decoding="async"></div><div><img src="assets/figures_real_world_03.webp" alt="图 8" loading="lazy" decoding="async"></div></div>
+<div class="fig-grid cols-3"><div><img src="assets/figures_real_world_04.webp" alt="图 8" loading="lazy" decoding="async"></div><div><img src="assets/figures_real_world_05.webp" alt="图 8" loading="lazy" decoding="async"></div><div><img src="assets/figures_real_world_06.webp" alt="图 8" loading="lazy" decoding="async"></div></div>
+<div class="fig-grid cols-3"><div><img src="assets/figures_real_world_07.webp" alt="图 8" loading="lazy" decoding="async"></div><div><img src="assets/figures_real_world_08.webp" alt="图 8" loading="lazy" decoding="async"></div><div><img src="assets/figures_real_world_09.webp" alt="图 8" loading="lazy" decoding="async"></div></div>
+<div class="fig-grid cols-3"><div><img src="assets/figures_real_world_10.webp" alt="图 8" loading="lazy" decoding="async"></div><div><img src="assets/figures_real_world_11.webp" alt="图 8" loading="lazy" decoding="async"></div><div><img src="assets/figures_real_world_12.webp" alt="图 8" loading="lazy" decoding="async"></div></div>
+<figcaption><strong>图 8：</strong><strong>从习得例程到在线自适应。</strong>每行均从左至右推进。首行（VLA fullshot）：抓起碗、双臂交接并放入篮中。其余四行 Harness VLA 依次展示：将碗 <span class="kw-en">stage</span>（预定位）至箱子上方、调用放置原语并接着放置第二个碗；先对绿盘预定位，再继续处理蓝盘并在重接地后放置；检视带标记的碗，将其预定位至篮子上方，并将无标记的碗送入箱子；抓取失败后重新张开夹爪、重试，并在确认提起后再交接。</figcaption>
+</figure>
+
+<p id="para-4-1-1"><span class="para-lead">成功率与执行耗时。</span> 表&nbsp;<a href="#tab-7">7</a> 在 LIBERO-Pro 上对比了 <span class="kw-en">Flash Mode</span>（极速模式）与高推理强度及无推理模式下的 Codex。Flash 取得 $72.63\%$（$581/800$）的成功率，介于两种 Codex 设定之间。其时间统计度量的是所选源轨迹中的工具执行耗时，而 Codex 时间度量的是规划器耗时；因此这些数值并不直接构成端到端加速比结论。</p>
+
+<div class="paper-table-block" id="tab-7">
+  <div class="table-caption"><strong>表 7：</strong>来自 RPent Flash 对比实验的 LIBERO-Pro 成功率（%）与执行时间。<strong>T</strong>/<strong>S</strong> 分别表示 <span class="kw-en">instruction-redirection</span>（指令重定向）与 <span class="kw-en">position-swap</span>（位置互换）扰动；每个套件包含 $100$ 个回合。$\dagger$ Flash 耗时对源轨迹工具执行时长取平均；Codex 耗时对规划器时长取平均。附录&nbsp;<a href="#app-G">G</a> 给出了计时协议及同种子最优卡片筛选细节。缺失卡片计为失败。</div>
+  <div class="table-scroll"><table class="paper-table">
+    <thead><tr><th>方法</th><th class="num">Spat-T</th><th class="num">Spat-S</th><th class="num">Obj-T</th><th class="num">Obj-S</th><th class="num">Goal-T</th><th class="num">Goal-S</th><th class="num">L10-T</th><th class="num">L10-S</th><th class="num">综合</th><th class="num">耗时（s）</th></tr></thead>
+    <tbody><tr class="rule-above"><td>Codex（高推理）</td><td class="num">88.0</td><td class="num">88.0</td><td class="num">95.0</td><td class="num">98.0</td><td class="num">77.0</td><td class="num">56.0</td><td class="num">68.0</td><td class="num">58.0</td><td class="num">78.50</td><td class="num">529.23</td></tr><tr><td>Codex（无推理）</td><td class="num">86.0</td><td class="num">67.0</td><td class="num">94.0</td><td class="num">92.0</td><td class="num">15.0</td><td class="num">64.0</td><td class="num">43.0</td><td class="num">39.0</td><td class="num">62.50</td><td class="num">344.17</td></tr><tr><td>Flash Mode (max)</td><td class="num">79.0</td><td class="num">70.0</td><td class="num">86.0</td><td class="num">93.0</td><td class="num">74.0</td><td class="num">65.0</td><td class="num">60.0</td><td class="num">54.0</td><td class="num">72.63</td><td class="num">$56.17^{\dagger}$</td></tr></tbody>
+  </table></div>
+</div>
+
+<p id="para-4-1-2"><span class="para-lead">真机部署。</span> 我们在两套双 Franka 机器人平台上演示了在线规划与 Flash 执行。在在线平台中，基座与腕部相机提供策略观测，一台经标定的 RealSense D455 深度相机提供度量定位。搭载 GPT-5.5 的 Codex 调用一套冻结的 $\pi_{0.5}$ 桌面清理策略完成抓取、交接与放置，并配有分阶段停止条件。遵循第&nbsp;<a href="#sub-2-3">2.3</a> 节的设计，<span class="kw-en">analytic primitives</span>（解析原语）负责 <span class="kw-en">pre-contact staging</span>（接触前预定位）、自由空间搬运与姿态调整，而 <span class="sc">vla_act</span> 执行局部 <span class="kw-en">contact-rich</span>（接触丰富）阶段。这一分工无需微调即可复用同一策略。</p>
+
+<p id="para-4-1-3"><span class="para-lead">重置与奖励判定。</span> 真机场景的重置与成功判定需要人工在环参与。重置场景时，操作员将物体恢复至初始摆放并确认可以开始新一轮尝试；单次评测尝试中途不重置物体。仅当操作员检查当前场景并确认任务目标已达成后，才记录该次任务成功。其余执行与记忆工作流遵循第&nbsp;<a href="#sec-2">2</a> 节。</p>
+
+<p id="para-4-1-4"><span class="para-lead">定性对比。</span> 
+图&nbsp;<a href="#fig-8">8</a> 将在线 Harness VLA 与冻结桌面清理策略的完整端到端（fullshot）执行进行了对比。首行展示了原策略习得的“抓取—交接—入篮”例程；其余各行则展示了 Harness VLA 将碗重定向至箱子、按指定顺序转移盘子、根据可见污渍标记将碗分拣至不同目的地，以及从漏抓中恢复的能力。</p>
+
+<p>图&nbsp;<a href="#fig-9">9</a> 将 fullshot VLA 执行与两项 Flash 流程进行了对比。fullshot 基线抓起容器、交接并放入垃圾桶；而两项 Flash 演示则分别实现将钢珠倒入承接碗中，以及先用海绵擦拭手持盘子再收纳物体。这两项流程均直接按 <span class="kw-en">task card</span>（任务卡片）执行，无需在线规划。</p>
+
+<p>上述案例共同印证了第&nbsp;<a href="#sub-3-3">3.3</a> 节分析的机理：在线规划将目的地选择与动作顺序从习得例程中解耦出来，局部重试使系统得以从漏抓中恢复（核心发现&nbsp;1 与&nbsp;2）；<span class="kw-en">Flash Mode</span>（极速模式）则展示了如何通过解析搬运与转向将同样的接触技能组合为全新双臂流程（核心发现&nbsp;3）。能力拓展完全源自 <span class="kw-en">semantic re-grounding</span>（语义重接地）与原语组合，VLA 权重保持不变。需要说明的是，这些录制片段属于定性演示，而非对比性的成功率估计。</p>
+
+<figure class="paper-figure" id="fig-9">
+<div class="fig-row-label"><strong>VLA fullshot（端到端全流程）</strong></div>
+<div class="fig-grid cols-3"><div><img src="assets/figures_real_world_22.webp" alt="图 9" loading="lazy" decoding="async"></div><div><img src="assets/figures_real_world_23.webp" alt="图 9" loading="lazy" decoding="async"></div><div><img src="assets/figures_real_world_24.webp" alt="图 9" loading="lazy" decoding="async"></div></div>
+<div class="fig-row-label"><strong>Harness VLA（<span class="kw-en">Flash Mode</span>（极速模式））</strong></div>
+<div class="fig-grid cols-3"><div><img src="assets/figures_real_world_13.webp" alt="图 9" loading="lazy" decoding="async"></div><div><img src="assets/figures_real_world_14.webp" alt="图 9" loading="lazy" decoding="async"></div><div><img src="assets/figures_real_world_15.webp" alt="图 9" loading="lazy" decoding="async"></div></div>
+<div class="fig-grid cols-3"><div><img src="assets/figures_real_world_16.webp" alt="图 9" loading="lazy" decoding="async"></div><div><img src="assets/figures_real_world_17.webp" alt="图 9" loading="lazy" decoding="async"></div><div><img src="assets/figures_real_world_18.webp" alt="图 9" loading="lazy" decoding="async"></div></div>
+<figcaption><strong>图 9：</strong><strong>从习得例程到 Flash 组合。</strong>每行均从左至右推进。首行（VLA fullshot）：抓起容器、交接并放入垃圾桶。中行（Flash）：持握容器、取得承接碗，并倾斜容器倾倒钢珠。底行（Flash）：一手持盘、另一手取海绵擦拭盘面，放下海绵后收纳盘子。两项 Flash 流程均在无在线智能体规划条件下执行。</figcaption>
+</figure>
+
+<h2 id="sec-5"><span class="sec-num">5</span>相关工作（Related Work）</h2>
+
+<p>Harness VLA 处于三条研究主线的交汇处：端到端机器人基础策略、多模态大语言模型智能体，以及程序化机器人控制系统。我们从各类方法分别赋予学习型策略与显式控制的职责切入进行梳理。这一视角清晰界定了本文的定位：我们既不以微调更强的 VLA 为目标，也不以扩充 <span class="kw-en">primitive library</span>（原语库）为途径，而是研究记忆引导智能体如何将 <span class="kw-en">frozen VLA</span>（冻结 VLA）转化为可控的 <span class="kw-en">contact-rich</span>（接触丰富）原语，并与固定的解析控制器加以组合。</p>
+
+<p id="para-5-0-1"><span class="para-lead">VLA 模型。</span> 端到端 <span class="kw-en">Vision-Language-Action</span>（视觉-语言-动作，VLA） 模型通过在预训练视觉-语言骨干上扩展动作头，将自然语言指令与视觉观测直接映射为底层机器人动作。由 RT-1&nbsp;[<a class="cite-link" href="#bib-brohan2022rt">31</a>] 与 Octo&nbsp;[<a class="cite-link" href="#bib-octo_2023">32</a>] 开启、经由 RT-2&nbsp;[<a class="cite-link" href="#bib-brohan2023rt2">1</a>] 与 Open X-Embodiment 数据集&nbsp;[<a class="cite-link" href="#bib-open_x_embodiment_rt_x_2023">33</a>] 规模化的通用策略路线，确立了将大型 VLM 与跨本体机器人示教联合训练的范式。OpenVLA&nbsp;[<a class="cite-link" href="#bib-kim2024openvla">2</a>] 通过将 Prismatic 风格 VLM&nbsp;[<a class="cite-link" href="#bib-karamcheti2024prismatic">34</a>] 与 Llama-2 动作分词器结合将这一范式开源化；而基于 <span class="kw-en">flow-matching</span>（流匹配）的 $\pi_0$&nbsp;[<a class="cite-link" href="#bib-black2025pi0">3</a>] 与 $\pi_{0.5}$&nbsp;[<a class="cite-link" href="#bib-black2025pi05">4</a>] 模型则报告了结合异构数据与分布外语言联合训练带来的显著收益。近期的 GR00T&nbsp;[<a class="cite-link" href="#bib-bjorck2025gr00t">29</a>] 与 Gemini Robotics&nbsp;[<a class="cite-link" href="#bib-team2025gemini">35</a>] 等大规模系统正持续将该范式推广至人形机器人与通用 <span class="kw-en">embodiments</span>（具身本体），与之并行的还有三维感知 VLA&nbsp;[<a class="cite-link" href="#bib-zhen20243dvla">36</a>, <a class="cite-link" href="#bib-driess2023palme">37</a>]、基于 VLM 的模仿学习&nbsp;[<a class="cite-link" href="#bib-li2024roboflamingo">38</a>, <a class="cite-link" href="#bib-huang2023embodied">39</a>]以及 CLIP 条件控制器&nbsp;[<a class="cite-link" href="#bib-shridhar2022cliport">40</a>, <a class="cite-link" href="#bib-chi2023diffusion">41</a>, <a class="cite-link" href="#bib-zhao2023act">42</a>]。然而实证表明，这类模型呈现出显著的能力不对称：它们在 <span class="kw-en">contact-rich</span>（接触丰富）<span class="kw-en">visuomotor</span>（视觉运动）阶段（尤其是不规则抓取及解析控制器难以应付的固定装置操纵）最为强劲，却在指令遵循、长时程组合与分布外场景下急剧退化&nbsp;[<a class="cite-link" href="#bib-kim2024openvla">2</a>, <a class="cite-link" href="#bib-black2025pi05">4</a>, <a class="cite-link" href="#bib-pi0-experiment-wild">7</a>]。这种不对称性启发了本文的分解方式：将规划器选定的接触丰富操作委派给 VLA，由更高层控制器负责语言解析、目标接地、搬运、姿态调整、导航与释放。</p>
+
+<p id="para-5-0-2"><span class="para-lead">LLM 驱动的多模态智能体。</span> 前沿多模态大语言模型在密集感知、空间推理与长时程工具使用方面的短板正迅速补齐。近期发布的 GPT-5.2&nbsp;[<a class="cite-link" href="#bib-openai2025gpt52">43</a>]、Gemini&nbsp;3&nbsp;[<a class="cite-link" href="#bib-pichai2025gemini3">44</a>]、Qwen3-VL&nbsp;[<a class="cite-link" href="#bib-bai2025qwen3vltechnicalreport">45</a>]、Claude&nbsp;4 系列（Sonnet&nbsp;4.5 与 Opus&nbsp;4.7&nbsp;[<a class="cite-link" href="#bib-anthropic2025claudesonnet45">46</a>]）以及 Llama&nbsp;4&nbsp;[<a class="cite-link" href="#bib-llama4">47</a>] 展现出明显强于 GPT-4o&nbsp;[<a class="cite-link" href="#bib-openai2024gpt4ocard">48</a>] / Gemini&nbsp;1.5&nbsp;[<a class="cite-link" href="#bib-team2023gemini">49</a>] 一代的物理场景接地能力，而 Molmo&nbsp;[<a class="cite-link" href="#bib-deitke2025molmo">50</a>] 与 Qwen3-VL&nbsp;[<a class="cite-link" href="#bib-bai2025qwen3vltechnicalreport">45</a>] 等开源权重模型也使这类能力得以广泛获取。专项空间基准&nbsp;[<a class="cite-link" href="#bib-chen2024spatialvlm">51</a>]与工具增强型浏览智能体&nbsp;[<a class="cite-link" href="#bib-oaidr">52</a>, <a class="cite-link" href="#bib-geminidr">53</a>, <a class="cite-link" href="#bib-wu2025mmsearchr1">54</a>, <a class="cite-link" href="#bib-geng2025webwatcher">55</a>, <a class="cite-link" href="#bib-huang2026vision">56</a>, <a class="cite-link" href="#bib-jin2025search">57</a>, <a class="cite-link" href="#bib-li2025websailor">58</a>] 进一步证明，在配备闭环接口后，这些骨干模型能够在信息丰富、部分可观测的环境中持续完成多跳感知与决策。这些进展使得将 <span class="kw-en">semantic grounding</span>（语义接地）与确定性操作阶段——语言解析、目标定位、搬运规划、姿态调整、导航及释放时机——委派给智能体栈顶层的前沿 VLM 变得日益可行&nbsp;[<a class="cite-link" href="#bib-wang2023voyager">18</a>, <a class="cite-link" href="#bib-team2025gemini">35</a>, <a class="cite-link" href="#bib-geminirobotics1d52025">59</a>]。本文正是建立在这一前提之上，但我们并非用 VLM 端到端直接驱动机器人，而是将其置入一个 <span class="kw-en">agentic harness</span>（智能体运行框架）中，输出结构化原语调用、观察执行反馈并持续迭代，将直接动作预测保留给规划器选定的接触丰富阶段。</p>
+
+<p id="para-5-0-3"><span class="para-lead">程序化与工具使用型机器人智能体。</span> Code-as-Policies 类系统将机器人控制重构为程序合成：模型编写可执行程序协调感知与运动 API，借力 LLM 的组合泛化能力同时保持底层控制的确定性。从 Code-as-Policies&nbsp;[<a class="cite-link" href="#bib-liang2023code">8</a>]、ProgPrompt&nbsp;[<a class="cite-link" href="#bib-singh2023progprompt">9</a>]、Instruct2Act&nbsp;[<a class="cite-link" href="#bib-huang2023instruct2act">60</a>] 与 ChatGPT-for-Robotics&nbsp;[<a class="cite-link" href="#bib-vemprala2023chatgpt">61</a>] 起步，这一范式已拓展至多模态程序合成（RoboCodeX&nbsp;[<a class="cite-link" href="#bib-mu2024robocodex">62</a>]、ViperGPT&nbsp;[<a class="cite-link" href="#bib-suris2023vipergpt">63</a>]、VisProg&nbsp;[<a class="cite-link" href="#bib-gupta2023visprog">10</a>]）、三维价值图生成&nbsp;[<a class="cite-link" href="#bib-huang2023voxposer">64</a>]、VLM 监督装配&nbsp;[<a class="cite-link" href="#bib-goldberg2024bloxnet">65</a>]以及长时程智能体框架&nbsp;[<a class="cite-link" href="#bib-shi2025maestro">11</a>, <a class="cite-link" href="#bib-li2026roboclaw">66</a>]。Harness VLA 与这些工作共享“借助显式感知与控制接口令语言模型推理可执行”的目标，但在动作表示上有所不同：我们的 <span class="kw-en">agentic planner</span>（智能体规划器）既不合成可执行代码，也不编写新的控制程序，而是在闭环 <span class="kw-en">harness</span>（运行框架）内发出结构化 JSON 原语调用，每次原语执行完毕后观察结果，并结合当前 RGB-D 证据与记忆重新绑定下一原语的参数。近期工作也探索了让智能体自主扩充可复用技能库：ASPIRE&nbsp;[<a class="cite-link" href="#bib-lu2026aspire">67</a>] 利用细粒度执行轨迹诊断失败、合成经验证的修复方案，并将所得定位、导航、运动、抓取与调试模式纳入持续增长的技能库。该方向与本文形成互补：ASPIRE 致力于扩展智能体的可复用技能，而 Harness VLA 有意保持 <span class="kw-en">primitive vocabulary</span>（原语词表）固定，研究记忆引导组合如何在不于部署期扩充原语的前提下拓展冻结 VLA 的能力边界。另一条脉络汲取自软件工程智能体：可执行代码在经验上是 LLM 智能体的强力动作表示&nbsp;[<a class="cite-link" href="#bib-wang2024codeact">14</a>]，SWE-agent&nbsp;[<a class="cite-link" href="#bib-yang2024sweagent">15</a>] 与 OpenHands&nbsp;[<a class="cite-link" href="#bib-wang2025openhands">16</a>] 等系统则形式化了面向迭代编辑、执行与反馈的 <span class="kw-en">harnesses</span>（运行框架）。我们借鉴的是运行框架原则——结构化接口、持久化状态、执行反馈与记忆——而非要求动作必须以代码表示。此外，自我纠正&nbsp;[<a class="cite-link" href="#bib-shinn2023reflexion">68</a>, <a class="cite-link" href="#bib-madaan2023selfrefine">69</a>, <a class="cite-link" href="#bib-chen2023selfdebug">70</a>]与跨步持久符号状态&nbsp;[<a class="cite-link" href="#bib-yoneda2024statler">71</a>]进一步增强了可靠性，而 LLM 驱动规划器&nbsp;[<a class="cite-link" href="#bib-ahn2022saycan">72</a>, <a class="cite-link" href="#bib-huang2022inner">73</a>, <a class="cite-link" href="#bib-mu2023embodiedgpt">74</a>, <a class="cite-link" href="#bib-zeng2023socratic">75</a>, <a class="cite-link" href="#bib-liu2023llmplanning">76</a>, <a class="cite-link" href="#bib-chen2024autotamp">77</a>, <a class="cite-link" href="#bib-rana2023sayplan">78</a>, <a class="cite-link" href="#bib-mandi2024roco">79</a>]证明了 LLM 能够串联预训练原语或模块、接地三维场景并从失败中恢复。然而既有文献普遍存在两项局限：其一，任务特定执行轨迹鲜少被表示为可在新空间布局下重新接地的可复用参数化记忆；其二，失败经验极少被提炼为 <span class="kw-en">Global Memory</span>（全局记忆），以防止规划器反复陷入已知的 <span class="kw-en">empty grasps</span>（空抓）、<span class="kw-en">false successes</span>（虚假成功）或不稳定 <span class="kw-en">staging</span>（预定位）选择。Voyager&nbsp;[<a class="cite-link" href="#bib-wang2023voyager">18</a>] 证明了持久记忆可在数字沙盒中提升具身智能体表现，但这一以记忆为中心的设计尚未与面向物理操作的 VLA 支撑接触丰富原语结合。我们的框架将二者融为一体：冻结 VLA 通过单一原语接口充当接触丰富专家，成功的原语序列存入 <strong><span class="kw-en">Task Specific Memory</span>（任务特定记忆）</strong>，可复用的 <span class="kw-en">success rules</span>（成功规则）与 <span class="kw-en">failure models</span>（失败模型）提炼进 <strong><span class="kw-en">Global Memory</span>（全局记忆）</strong>。正是这两项设计——将接触丰富操作委托给 VLA，并将其余一切交由记忆增强的原语组合——令单一记忆引导智能体规划器得以覆盖特定环境所暴露的完整任务分布，包括那些足以击垮语言通道近乎退化的单体 VLA 的改写与重定向自然语言指令&nbsp;[<a class="cite-link" href="#bib-kim2024openvla">2</a>, <a class="cite-link" href="#bib-black2025pi05">4</a>]。</p>
+
+<h2 id="sec-6"><span class="sec-num">6</span>结论与局限（Conclusion and Limitations）</h2>
+
+<p>本文提出了 Harness VLA，一种非对称层级框架：它在 LLM 驱动的智能体内部将 <span class="kw-en">frozen VLA</span>（冻结 VLA）封装为单一 <span class="kw-en">contact-rich</span>（接触丰富）原语接口，并将搬运、姿态调整、导航与释放阶段交由规划器负责。从智能体运行框架工程（agent harness engineering）的角度看，Harness VLA 表明，可靠操作不仅能够通过训练更强的策略获得，也可以通过为冻结策略配齐可审计的执行循环、固定原语契约、记忆、反馈与任务级验证来实现。在标准及重度受扰动基准上的评测证实，Harness VLA 取得了最先进的鲁棒性。这些结果说明，预训练 VLA 在被限定于 <span class="kw-en">contact-rich</span>（接触丰富）<span class="kw-en">visuomotor</span>（视觉运动）控制时最为有效；将语义与空间绑定从 VLA 中抽象剥离出来，能够避免单体部署中频繁出现的灾难性失败。</p>
+
+<p><strong>局限与未来工作。</strong>当前框架仍受限于高层规划器与底层 VLA 之间的开环反馈结构。此外，系统尚缺乏借助环境奖励与人类偏好的联合微调——这有待后续引入高样本效率的强化学习方法（如 GRPO）。最后，细粒度图像描述的缺失限制了在高度杂乱、长时程任务中的结构化推理能力。一条互补的未来研究路径，是将本文的固定词表组合策略与 ASPIRE&nbsp;[<a class="cite-link" href="#bib-lu2026aspire">67</a>] 等自动技能发现系统结合起来：当重复出现的原语组合暴露出缺失的抽象时，智能体可提出、验证并吸纳新的可复用技能，同时保留本文所研究的可审计原语接口与 VLA 驱动的接触专长。</p>
+
+<section id="sec-references">
+  <h2>参考文献</h2>
+  <ol class="bib-list"><li class="bib-item" id="bib-brohan2023rt2"><span class="bib-num">[1]</span><span class="bib-text">Anthony Brohan, Noah Brown, Justice Carbajal, Yevgen Chebotar, Xi Chen, Krzysztof Choromanski, et al.. <strong>RT-2: Vision-Language-Action Models Transfer Web Knowledge to Robotic Control.</strong> <em>Conference on Robot Learning (CoRL)</em>, 2023.</span></li><li class="bib-item" id="bib-kim2024openvla"><span class="bib-num">[2]</span><span class="bib-text">Moo Jin Kim, Karl Pertsch, Siddharth Karamcheti, Ted Xiao, Ashwin Balakrishna, Suraj Nair, et al.. <strong>OpenVLA: An Open-Source Vision-Language-Action Model.</strong> <em>arXiv preprint arXiv:2406.09246</em>, 2024.</span></li><li class="bib-item" id="bib-black2025pi0"><span class="bib-num">[3]</span><span class="bib-text">Kevin Black, Noah Brown, Danny Driess, Adnan Esmail, Michael Equi, Chelsea Finn, et al.. <strong>$\pi_0$: A Vision-Language-Action Flow Model for General Robot Control.</strong> <em>Robotics: Science and Systems (RSS)</em>, 2025.</span></li><li class="bib-item" id="bib-black2025pi05"><span class="bib-num">[4]</span><span class="bib-text">Physical Intelligence, Kevin Black, Noah Brown, James Darpinian, Karan Dhabalia, Danny Driess, et al.. <strong>$\pi_0.5$: a Vision-Language-Action Model with Open-World Generalization.</strong> <em>arXiv preprint arXiv:2504.16054</em>, 2025.</span></li><li class="bib-item" id="bib-hung2025nora"><span class="bib-num">[5]</span><span class="bib-text">Chia-Yu Hung, Qi Sun, Pengfei Hong, Amir Zadeh, Chuan Li, U Tan, et al.. <strong>NORA: A Small Open-Sourced Generalist Vision Language Action Model for Embodied Tasks.</strong> <em>arXiv preprint arXiv:2504.19854</em>, 2025.</span></li><li class="bib-item" id="bib-molmoact2025"><span class="bib-num">[6]</span><span class="bib-text">Jason Lee, Jiafei Duan, Haoquan Fang, Yuquan Deng, Shuo Liu, Boyang Li, et al.. <strong>MolmoAct: Action Reasoning Models that can Reason in Space.</strong> <em>arXiv preprint arXiv:2508.07917</em>, 2025.</span></li><li class="bib-item" id="bib-pi0-experiment-wild"><span class="bib-num">[7]</span><span class="bib-text">Jie Wang, Matthew Leonard, Kostas Daniilidis, Dinesh Jayaraman, and Edward S. Hu. <strong>Evaluating $\pi_0$ in the Wild: Strengths, Problems, and the Future of Generalist Robot Policies.</strong> <em>Online</em>, 2025.</span></li><li class="bib-item" id="bib-liang2023code"><span class="bib-num">[8]</span><span class="bib-text">Jacky Liang, Wenlong Huang, Fei Xia, Peng Xu, Karol Hausman, Brian Ichter, Pete Florence, and Andy Zeng. <strong>Code as policies: Language model programs for embodied control.</strong> <em>IEEE International Conference on Robotics and Automation (ICRA)</em>, 2023.</span></li><li class="bib-item" id="bib-singh2023progprompt"><span class="bib-num">[9]</span><span class="bib-text">Ishika Singh, Valts Blukis, Arsalan Mousavian, Ankit Goyal, Danfei Xu, Jonathan Tremblay, et al.. <strong>ProgPrompt: Generating Situated Robot Task Plans Using Large Language Models.</strong> <em>IEEE International Conference on Robotics and Automation (ICRA)</em>, 2023.</span></li><li class="bib-item" id="bib-gupta2023visprog"><span class="bib-num">[10]</span><span class="bib-text">Tanmay Gupta, and Aniruddha Kembhavi. <strong>Visual Programming: Compositional Visual Reasoning Without Training.</strong> <em>IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)</em>, 2023.</span></li><li class="bib-item" id="bib-shi2025maestro"><span class="bib-num">[11]</span><span class="bib-text">Junyao Shi, Rujia Yang, Kaitian Chao, Bingqing Selina Wan, Yifei Simon Shao, Jiahui Lei, et al.. <strong>Maestro: Orchestrating Robotics Modules with Vision-Language Models for Zero-Shot Generalist Robots.</strong> <em>NeurIPS 2025 Workshop on Space in Vision, Language, and Embodied AI</em>, 2025.</span></li><li class="bib-item" id="bib-fu2026cap"><span class="bib-num">[12]</span><span class="bib-text">Max Fu, Justin Yu, Karim El-Refai, Ethan Kou, Haoru Xue, Huang Huang, et al.. <strong>CaP-X: A Framework for Benchmarking and Improving Coding Agents for Robot Manipulation.</strong> <em>arXiv preprint arXiv:2603.22435</em>, 2026.</span></li><li class="bib-item" id="bib-zhang2026playful"><span class="bib-num">[13]</span><span class="bib-text">Junyi Zhang, Jiaxin Ge, Hanjun Yoo, Letian Fu, Zihan Yang, Yaowei Liu, et al.. <strong>Playful Agentic Robot Learning.</strong> <em>arXiv preprint arXiv:2606.19419</em>, 2026.</span></li><li class="bib-item" id="bib-wang2024codeact"><span class="bib-num">[14]</span><span class="bib-text">Xingyao Wang, Yangyi Chen, Lifan Yuan, Yizhe Zhang, Yunzhu Li, Hao Peng, and Heng Ji. <strong>Executable Code Actions Elicit Better LLM Agents.</strong> <em>International Conference on Machine Learning (ICML)</em>, 2024.</span></li><li class="bib-item" id="bib-yang2024sweagent"><span class="bib-num">[15]</span><span class="bib-text">John Yang, Carlos E Jimenez, Alexander Wettig, Kilian Lieret, Shunyu Yao, Karthik R Narasimhan, and Ofir Press. <strong>SWE-agent: Agent-Computer Interfaces Enable Automated Software Engineering.</strong> <em>Advances in Neural Information Processing Systems (NeurIPS)</em>, 2024.</span></li><li class="bib-item" id="bib-wang2025openhands"><span class="bib-num">[16]</span><span class="bib-text">Xingyao Wang, Boxuan Li, Yufan Song, Frank F. Xu, Xiangru Tang, Mingchen Zhuge, et al.. <strong>OpenHands: An Open Platform for AI Software Developers as Generalist Agents.</strong> <em>International Conference on Learning Representations (ICLR)</em>, 2025.</span></li><li class="bib-item" id="bib-ning2026code"><span class="bib-num">[17]</span><span class="bib-text">Xuying Ning, Katherine Tieu, Dongqi Fu, Tianxin Wei, Zihao Li, Yuanchen Bei, et al.. <strong>Code as agent harness.</strong> <em>arXiv preprint arXiv:2605.18747</em>, 2026.</span></li><li class="bib-item" id="bib-wang2023voyager"><span class="bib-num">[18]</span><span class="bib-text">Guanzhi Wang, Yuqi Xie, Yunfan Jiang, Ajay Mandlekar, Chaowei Xiao, Yuke Zhu, Linxi Fan, and Anima Anandkumar. <strong>Voyager: An Open-Ended Embodied Agent with Large Language Models.</strong> <em>arXiv preprint arXiv:2305.16291</em>, 2023.</span></li><li class="bib-item" id="bib-liu2023libero"><span class="bib-num">[19]</span><span class="bib-text">Bo Liu, Yifeng Zhu, Chongkai Gao, Yihao Feng, Qiang Liu, Yuke Zhu, and Peter Stone. <strong>LIBERO: Benchmarking knowledge transfer for lifelong robot learning.</strong> <em>Advances in Neural Information Processing Systems (NeurIPS)</em>, 2023.</span></li><li class="bib-item" id="bib-Lagrange1788"><span class="bib-num">[20]</span><span class="bib-text">Yuhang Zhou, and others. <strong>LIBERO-Pro: Towards Realistic Robotic Manipulation Benchmarks via Systematic Perturbations.</strong> <em>arXiv preprint arXiv:2510.03827</em>, 2025.</span></li><li class="bib-item" id="bib-robocasa365"><span class="bib-num">[21]</span><span class="bib-text">Soroush Nasiriany, Sepehr Nasiriany, Abhiram Maddukuri, and Yuke Zhu. <strong>RoboCasa365: A Large-Scale Simulation Framework for Training and Benchmarking Generalist Robots.</strong> <em>arXiv preprint arXiv:2603.04356</em>, 2026.</span></li><li class="bib-item" id="bib-mu2025robotwin"><span class="bib-num">[22]</span><span class="bib-text">Yao Mu, Tianxing Chen, Zanxin Chen, Shijia Peng, Zhiqian Lan, Zeyu Gao, et al.. <strong>RoboTwin: Dual-Arm Robot Benchmark with Generative Digital Twins.</strong> <em>IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)</em>, 2025.</span></li><li class="bib-item" id="bib-yu2025rlinf"><span class="bib-num">[23]</span><span class="bib-text">Chao Yu, Yuanqing Wang, Zhen Guo, Hao Lin, Si Xu, Hongzhi Zang, et al.. <strong>RLinf: Flexible and Efficient Large-scale Reinforcement Learning via Macro-to-Micro Flow Transformation.</strong> <em>arXiv preprint arXiv:2509.15965</em>, 2025.</span></li><li class="bib-item" id="bib-kim2026rldx"><span class="bib-num">[24]</span><span class="bib-text">Dongyoung Kim, Huiwon Jang, Myungkyu Koo, Suhyeok Jang, Taeyoung Kim, Beomjun Kim, et al.. <strong>Rldx-1 technical report.</strong> <em>arXiv preprint arXiv:2605.03269</em>, 2026.</span></li><li class="bib-item" id="bib-wu2026pragmatic"><span class="bib-num">[25]</span><span class="bib-text">Wei Wu, Fan Lu, Yunnan Wang, Shuai Yang, Shi Liu, Fangjing Wang, et al.. <strong>A Pragmatic VLA Foundation Model.</strong> <em>arXiv preprint arXiv:2601.18692</em>, 2026.</span></li><li class="bib-item" id="bib-sun2026atomvla"><span class="bib-num">[26]</span><span class="bib-text">Xiaoquan Sun, Zetian Xu, Chen Cao, Zonghe Liu, Yihan Sun, Jingrui Pang, et al.. <strong>AtomVLA: Scalable Post-Training for Robotic Manipulation via Predictive Latent World Models.</strong> <em>arXiv preprint arXiv:2603.08519</em>, 2026.</span></li><li class="bib-item" id="bib-zheng2025xvla"><span class="bib-num">[27]</span><span class="bib-text">Jiandong Zheng, Junfeng Li, Ziyang Wang, Dawei Liu, Xiang Kang, Yejin Feng, and others. <strong>X-VLA: Soft-prompted Transformer as Scalable Cross-Embodiment Vision-Language-Action Model.</strong> <em>arXiv preprint arXiv:2510.10274</em>, 2025.</span></li><li class="bib-item" id="bib-wang2024worlddreamer"><span class="bib-num">[28]</span><span class="bib-text">Xiaofeng Wang, Zheng Zhu, Guan Huang, Boyuan Wang, Xinze Chen, and Jiwen Lu. <strong>Worlddreamer: Towards general world models for video generation via predicting masked tokens.</strong> <em>arXiv preprint arXiv:2401.09985</em>, 2024.</span></li><li class="bib-item" id="bib-bjorck2025gr00t"><span class="bib-num">[29]</span><span class="bib-text">Johan Bjorck, Fernando Casta\~neda, Nikita Cherniadev, Xingye Da, Runyu Ding, Linxi Fan, et al.. <strong>Gr00t n1: An open foundation model for generalist humanoid robots.</strong> <em>arXiv preprint arXiv:2503.14734</em>, 2025.</span></li><li class="bib-item" id="bib-community2026starvla"><span class="bib-num">[30]</span><span class="bib-text">StarVLA Community. <strong>StarVLA: A Lego-like Codebase for Vision-Language-Action Model Developing.</strong> <em>arXiv preprint arXiv:2604.05014</em>, 2026.</span></li><li class="bib-item" id="bib-brohan2022rt"><span class="bib-num">[31]</span><span class="bib-text">Anthony Brohan, Noah Brown, Justice Carbajal, Yevgen Chebotar, Joseph Dabis, Chelsea Finn, et al.. <strong>Rt-1: Robotics transformer for real-world control at scale.</strong> <em>arXiv preprint arXiv:2212.06817</em>, 2022.</span></li><li class="bib-item" id="bib-octo_2023"><span class="bib-num">[32]</span><span class="bib-text">Octo Model Team, Dibya Ghosh, Homer Walke, Karl Pertsch, Kevin Black, Oier Mees, et al.. <strong>Octo: An Open-Source Generalist Robot Policy.</strong> <em>Online</em>, 2023.</span></li><li class="bib-item" id="bib-open_x_embodiment_rt_x_2023"><span class="bib-num">[33]</span><span class="bib-text">Open X-Embodiment Collaboration. <strong>Open X-Embodiment: Robotic Learning Datasets and RT-X Models.</strong> <em>Online</em>, 2023.</span></li><li class="bib-item" id="bib-karamcheti2024prismatic"><span class="bib-num">[34]</span><span class="bib-text">Siddharth Karamcheti, Suraj Nair, Ashwin Balakrishna, Percy Liang, Thomas Kollar, and Dorsa Sadigh. <strong>Prismatic vlms: Investigating the design space of visually-conditioned language models.</strong> <em>arXiv preprint arXiv:2402.07865</em>, 2024.</span></li><li class="bib-item" id="bib-team2025gemini"><span class="bib-num">[35]</span><span class="bib-text">Gemini Robotics Team, Saminda Abeyruwan, Joshua Ainslie, Jean-Baptiste Alayrac, Montserrat Gonzalez Arenas, Travis Armstrong, et al.. <strong>Gemini Robotics: Bringing AI into the Physical World.</strong> <em>arXiv preprint arXiv:2503.20020</em>, 2025.</span></li><li class="bib-item" id="bib-zhen20243dvla"><span class="bib-num">[36]</span><span class="bib-text">Haoyu Zhen, Xiaowen Qiu, Peihao Chen, Jincheng Yang, Xin Yan, Yilun Du, Yining Hong, and Chuang Gan. <strong>3D-VLA: 3D Vision-Language-Action Generative World Model.</strong> <em>arXiv preprint arXiv:2403.09631</em>, 2024.</span></li><li class="bib-item" id="bib-driess2023palme"><span class="bib-num">[37]</span><span class="bib-text">Danny Driess, Fei Xia, Mehdi S. M. Sajjadi, Corey Lynch, Aakanksha Chowdhery, Brian Ichter, et al.. <strong>PaLM-E: An Embodied Multimodal Language Model.</strong> <em>International Conference on Machine Learning (ICML)</em>, 2023.</span></li><li class="bib-item" id="bib-li2024roboflamingo"><span class="bib-num">[38]</span><span class="bib-text">Xinghang Li, Minghuan Liu, Hanbo Zhang, Cunjun Yu, Jie Xu, Hongtao Wu, et al.. <strong>Vision-Language Foundation Models as Effective Robot Imitators.</strong> <em>International Conference on Learning Representations (ICLR)</em>, 2024.</span></li><li class="bib-item" id="bib-huang2023embodied"><span class="bib-num">[39]</span><span class="bib-text">Jiangyong Huang, Silong Yong, Xiaojian Ma, Xiongkun Linghu, Puhao Li, Yan Wang, et al.. <strong>An Embodied Generalist Agent in 3D World.</strong> <em>International Conference on Machine Learning (ICML)</em>, 2024.</span></li><li class="bib-item" id="bib-shridhar2022cliport"><span class="bib-num">[40]</span><span class="bib-text">Mohit Shridhar, Lucas Manuelli, and Dieter Fox. <strong>Cliport: What and where pathways for robotic manipulation.</strong> <em>Conference on Robot Learning (CoRL)</em>, 2022.</span></li><li class="bib-item" id="bib-chi2023diffusion"><span class="bib-num">[41]</span><span class="bib-text">Cheng Chi, Siyuan Feng, Yilun Du, Zhenjia Xu, Eric Cousineau, Benjamin Burchfiel, and Shuran Song. <strong>Diffusion Policy: Visuomotor Policy Learning via Action Diffusion.</strong> <em>Robotics: Science and Systems (RSS)</em>, 2023.</span></li><li class="bib-item" id="bib-zhao2023act"><span class="bib-num">[42]</span><span class="bib-text">Tony Z. Zhao, Vikash Kumar, Sergey Levine, and Chelsea Finn. <strong>Learning Fine-Grained Bimanual Manipulation with Low-Cost Hardware.</strong> <em>Robotics: Science and Systems (RSS)</em>, 2023.</span></li><li class="bib-item" id="bib-openai2025gpt52"><span class="bib-num">[43]</span><span class="bib-text">OpenAI. <strong>Introducing GPT-5.2.</strong> <em>Online</em>, 2025.</span></li><li class="bib-item" id="bib-pichai2025gemini3"><span class="bib-num">[44]</span><span class="bib-text">Sundar Pichai, Demis Hassabis, and Koray Kavukcuoglu. <strong>A new era of intelligence with Gemini 3.</strong> <em>Google Blog</em>, 2025.</span></li><li class="bib-item" id="bib-bai2025qwen3vltechnicalreport"><span class="bib-num">[45]</span><span class="bib-text">Shuai Bai, Yuxuan Cai, Ruizhe Chen, Keqin Chen, Xionghui Chen, Zesen Cheng, et al.. <strong>Qwen3-VL Technical Report.</strong> <em>arXiv preprint arXiv:2511.21631</em>, 2025.</span></li><li class="bib-item" id="bib-anthropic2025claudesonnet45"><span class="bib-num">[46]</span><span class="bib-text">Anthropic. <strong>Introducing Claude Sonnet 4.5.</strong> <em>Online</em>, 2025.</span></li><li class="bib-item" id="bib-llama4"><span class="bib-num">[47]</span><span class="bib-text">Meta. <strong>Llama 4 Herd.</strong> <em>Meta Blog</em>, 2025.</span></li><li class="bib-item" id="bib-openai2024gpt4ocard"><span class="bib-num">[48]</span><span class="bib-text">OpenAI. <strong>GPT-4o System Card.</strong> <em>arXiv preprint arXiv:2410.21276</em>, 2024.</span></li><li class="bib-item" id="bib-team2023gemini"><span class="bib-num">[49]</span><span class="bib-text">Gemini Team, Rohan Anil, Sebastian Borgeaud, Jean-Baptiste Alayrac, Jiahui Yu, Radu Soricut, et al.. <strong>Gemini: A Family of Highly Capable Multimodal Models.</strong> <em>arXiv preprint arXiv:2312.11805</em>, 2023.</span></li><li class="bib-item" id="bib-deitke2025molmo"><span class="bib-num">[50]</span><span class="bib-text">Matt Deitke, Christopher Clark, Sangho Lee, Rohun Tripathi, Yue Yang, Jae Sung Park, et al.. <strong>Molmo and PixMo: Open Weights and Open Data for State-of-the-Art Vision-Language Models.</strong> <em>IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)</em>, 2025.</span></li><li class="bib-item" id="bib-chen2024spatialvlm"><span class="bib-num">[51]</span><span class="bib-text">Boyuan Chen, Zhuo Xu, Sean Kirmani, Brian Ichter, Dorsa Sadigh, Leonidas Guibas, and Fei Xia. <strong>SpatialVLM: Endowing Vision-Language Models with Spatial Reasoning Capabilities.</strong> <em>IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)</em>, 2024.</span></li><li class="bib-item" id="bib-oaidr"><span class="bib-num">[52]</span><span class="bib-text">OpenAI. <strong>Introducing deep research.</strong> <em>OpenAI Blog</em>, 2025.</span></li><li class="bib-item" id="bib-geminidr"><span class="bib-num">[53]</span><span class="bib-text">Google. <strong>Gemini Deep Research.</strong> <em>Google Blog</em>, 2024.</span></li><li class="bib-item" id="bib-wu2025mmsearchr1"><span class="bib-num">[54]</span><span class="bib-text">Jinming Wu, Zihao Deng, Wei Li, Yiding Liu, Bo You, Bo Li, Zejun Ma, and Ziwei Liu. <strong>MMSearch-R1: Incentivizing LMMs to Search.</strong> <em>arXiv preprint arXiv:2506.20670</em>, 2025.</span></li><li class="bib-item" id="bib-geng2025webwatcher"><span class="bib-num">[55]</span><span class="bib-text">Xinyu Geng, Peng Xia, Zhen Zhang, Xinyu Wang, Qiuchen Wang, Ruixue Ding, et al.. <strong>Webwatcher: Breaking new frontier of vision-language deep research agent.</strong> <em>arXiv preprint arXiv:2508.05748</em>, 2025.</span></li><li class="bib-item" id="bib-huang2026vision"><span class="bib-num">[56]</span><span class="bib-text">Wenxuan Huang, Yu Zeng, Qiuchen Wang, Zhen Fang, Shaosheng Cao, Zheng Chu, et al.. <strong>Vision-DeepResearch: Incentivizing DeepResearch Capability in Multimodal Large Language Models.</strong> <em>arXiv preprint arXiv:2601.22060</em>, 2026.</span></li><li class="bib-item" id="bib-jin2025search"><span class="bib-num">[57]</span><span class="bib-text">Bowen Jin, Hansi Zeng, Zhenrui Yue, Jinsung Yoon, Sercan Arik, Dong Wang, Hamed Zamani, and Jiawei Han. <strong>Search-r1: Training llms to reason and leverage search engines with reinforcement learning.</strong> <em>arXiv preprint arXiv:2503.09516</em>, 2025.</span></li><li class="bib-item" id="bib-li2025websailor"><span class="bib-num">[58]</span><span class="bib-text">Kuan Li, Zhongwang Zhang, Huifeng Yin, Liwen Zhang, Litu Ou, Jialong Wu, et al.. <strong>WebSailor: Navigating Super-human Reasoning for Web Agent.</strong> <em>arXiv preprint arXiv:2507.02592</em>, 2025.</span></li><li class="bib-item" id="bib-geminirobotics1d52025"><span class="bib-num">[59]</span><span class="bib-text">Gemini Robotics Team, Abbas Abdolmaleki, Saminda Abeyruwan, Joshua Ainslie, Jean-Baptiste Alayrac, Montserrat Gonzalez Arenas, et al.. <strong>Gemini robotics 1.5: Pushing the frontier of generalist robots with advanced embodied reasoning, thinking, and motion transfer.</strong> <em>arXiv preprint arXiv:2510.03342</em>, 2025.</span></li><li class="bib-item" id="bib-huang2023instruct2act"><span class="bib-num">[60]</span><span class="bib-text">Siyuan Huang, Zhengkai Jiang, Hao Dong, Yu Qiao, Peng Gao, and Hongsheng Li. <strong>Instruct2Act: Mapping Multi-modality Instructions to Robotic Actions with Large Language Model.</strong> <em>arXiv preprint arXiv:2305.11176</em>, 2023.</span></li><li class="bib-item" id="bib-vemprala2023chatgpt"><span class="bib-num">[61]</span><span class="bib-text">Sai Vemprala, Rogerio Bonatti, Arthur Bucker, and Ashish Kapoor. <strong>ChatGPT for Robotics: Design Principles and Model Abilities.</strong> <em>arXiv preprint arXiv:2306.17582</em>, 2023.</span></li><li class="bib-item" id="bib-mu2024robocodex"><span class="bib-num">[62]</span><span class="bib-text">Yao Mu, Junting Chen, Qinglong Zhang, Shoufa Chen, Qiaojun Yu, Chongjian Ge, et al.. <strong>RoboCodeX: Multimodal Code Generation for Robotic Behavior Synthesis.</strong> <em>arXiv preprint arXiv:2402.16117</em>, 2024.</span></li><li class="bib-item" id="bib-suris2023vipergpt"><span class="bib-num">[63]</span><span class="bib-text">D\&#x27;idac Sur\&#x27;is, Sachit Menon, and Carl Vondrick. <strong>ViperGPT: Visual Inference via Python Execution for Reasoning.</strong> <em>IEEE/CVF International Conference on Computer Vision (ICCV)</em>, 2023.</span></li><li class="bib-item" id="bib-huang2023voxposer"><span class="bib-num">[64]</span><span class="bib-text">Wenlong Huang, Chen Wang, Ruohan Zhang, Yunzhu Li, Jiajun Wu, and Li Fei-Fei. <strong>Voxposer: Composable 3D Value Maps for Robotic Manipulation with Language Models.</strong> <em>arXiv preprint arXiv:2307.05973</em>, 2023.</span></li><li class="bib-item" id="bib-goldberg2024bloxnet"><span class="bib-num">[65]</span><span class="bib-text">Andrew Goldberg, Kavish Kondap, Tianshuang Qiu, Zehan Ma, Letian Fu, Justin Kerr, et al.. <strong>Blox-Net: Generative Design-for-Robot-Assembly Using VLM Supervision, Physics Simulation, and a Robot with Reset.</strong> <em>IEEE International Conference on Robotics and Automation (ICRA)</em>, 2025.</span></li><li class="bib-item" id="bib-li2026roboclaw"><span class="bib-num">[66]</span><span class="bib-text">Ruiying Li, Yunlang Zhou, YuYao Zhu, Kylin Chen, Jingyuan Wang, Sukai Wang, et al.. <strong>RoboClaw: An Agentic Framework for Scalable Long-Horizon Robotic Tasks.</strong> <em>arXiv preprint arXiv:2603.11558</em>, 2026.</span></li><li class="bib-item" id="bib-lu2026aspire"><span class="bib-num">[67]</span><span class="bib-text">Runyu Lu, Yubo Wu, Ethan Kou, Letian Fu, Wenli Xiao, Ajay Mandlekar, et al.. <strong>ASPIRE: Agentic/Skills Discovery for Robotics.</strong> <em>arXiv preprint arXiv:2607.00272</em>, 2026.</span></li><li class="bib-item" id="bib-shinn2023reflexion"><span class="bib-num">[68]</span><span class="bib-text">Noah Shinn, Federico Cassano, Edward Berman, Ashwin Gopinath, Karthik Narasimhan, and Shunyu Yao. <strong>Reflexion: Language Agents with Verbal Reinforcement Learning.</strong> <em>Advances in Neural Information Processing Systems (NeurIPS)</em>, 2023.</span></li><li class="bib-item" id="bib-madaan2023selfrefine"><span class="bib-num">[69]</span><span class="bib-text">Aman Madaan, Niket Tandon, Prakhar Gupta, Skyler Hallinan, Luyu Gao, Sarah Wiegreffe, et al.. <strong>Self-Refine: Iterative Refinement with Self-Feedback.</strong> <em>Advances in Neural Information Processing Systems (NeurIPS)</em>, 2023.</span></li><li class="bib-item" id="bib-chen2023selfdebug"><span class="bib-num">[70]</span><span class="bib-text">Xinyun Chen, Maxwell Lin, Nathanael Sch\&quot;arli, and Denny Zhou. <strong>Teaching Large Language Models to Self-Debug.</strong> <em>International Conference on Learning Representations (ICLR)</em>, 2024.</span></li><li class="bib-item" id="bib-yoneda2024statler"><span class="bib-num">[71]</span><span class="bib-text">Takuma Yoneda, Jiading Fang, Peng Li, Huanyu Zhang, Tianchong Jiang, Shengjie Lin, et al.. <strong>Statler: State-Maintaining Language Models for Embodied Reasoning and Planning.</strong> <em>IEEE International Conference on Robotics and Automation (ICRA)</em>, 2024.</span></li><li class="bib-item" id="bib-ahn2022saycan"><span class="bib-num">[72]</span><span class="bib-text">Michael Ahn, Anthony Brohan, Noah Brown, Yevgen Chebotar, Omar Cortes, Byron David, et al.. <strong>Do As I Can, Not As I Say: Grounding Language in Robotic Affordances.</strong> <em>Conference on Robot Learning (CoRL)</em>, 2022.</span></li><li class="bib-item" id="bib-huang2022inner"><span class="bib-num">[73]</span><span class="bib-text">Wenlong Huang, Fei Xia, Ted Xiao, Harris Chan, Jacky Liang, Pete Florence, et al.. <strong>Inner Monologue: Embodied Reasoning through Planning with Language Models.</strong> <em>arXiv preprint arXiv:2207.05608</em>, 2022.</span></li><li class="bib-item" id="bib-mu2023embodiedgpt"><span class="bib-num">[74]</span><span class="bib-text">Yao Mu, Qinglong Zhang, Mengkang Hu, Wenhai Wang, Mingyu Ding, Jun Jin, et al.. <strong>EmbodiedGPT: Vision-Language Pre-Training via Embodied Chain of Thought.</strong> <em>Advances in Neural Information Processing Systems (NeurIPS)</em>, 2023.</span></li><li class="bib-item" id="bib-zeng2023socratic"><span class="bib-num">[75]</span><span class="bib-text">Andy Zeng, Maria Attarian, Brian Ichter, Krzysztof Choromanski, Adrian Wong, Stefan Welker, et al.. <strong>Socratic Models: Composing Zero-Shot Multimodal Reasoning with Language.</strong> <em>International Conference on Learning Representations (ICLR)</em>, 2023.</span></li><li class="bib-item" id="bib-liu2023llmplanning"><span class="bib-num">[76]</span><span class="bib-text">Bo Liu, Yuqian Jiang, Xiaohan Zhang, Qiang Liu, Shiqi Zhang, Joydeep Biswas, and Peter Stone. <strong>LLM+P: Empowering Large Language Models with Optimal Planning Proficiency.</strong> <em>arXiv preprint arXiv:2304.11477</em>, 2023.</span></li><li class="bib-item" id="bib-chen2024autotamp"><span class="bib-num">[77]</span><span class="bib-text">Yongchao Chen, Jacob Arkin, Charles Dawson, Yang Zhang, Nicholas Roy, and Chuchu Fan. <strong>AutoTAMP: Autoregressive Task and Motion Planning with LLMs as Translators and Checkers.</strong> <em>IEEE International Conference on Robotics and Automation (ICRA)</em>, 2024.</span></li><li class="bib-item" id="bib-rana2023sayplan"><span class="bib-num">[78]</span><span class="bib-text">Krishan Rana, Jesse Haviland, Sourav Garg, Jad Abou-Chakra, Ian Reid, and Niko Suenderhauf. <strong>SayPlan: Grounding Large Language Models using 3D Scene Graphs for Scalable Task Planning.</strong> <em>Conference on Robot Learning (CoRL)</em>, 2023.</span></li><li class="bib-item" id="bib-mandi2024roco"><span class="bib-num">[79]</span><span class="bib-text">Zhao Mandi, Shreeya Jain, and Shuran Song. <strong>RoCo: Dialectic Multi-Robot Collaboration with Large Language Models.</strong> <em>IEEE International Conference on Robotics and Automation (ICRA)</em>, 2024.</span></li></ol>
+</section>
+
+<p>[1]附录  #1</p>
+
+<h2 id="app-A"><span class="sec-num">A</span>文件介导的 REPL 协议（File-Mediated REPL Protocol）</h2>
+
+<p>第&nbsp;<a href="#sub-2-2">2.2</a> 节所述的 <span class="kw-en">harness</span>（运行框架）将第&nbsp;<a href="#sub-2-1">2.1</a> 节的执行循环实现为同步的 <span class="kw-en">file-mediated Read-Eval-Print Loop</span>（文件介导的读取-求值-打印循环，REPL）。一个常驻运行的环境工作进程（environment worker）持有实时仿真器状态，而规划器 $\Pi$ 仅通过序列化的原语调用和持久化观测与其交互。规划器无法访问特权仿真器状态、物体真实位姿或控制器内部变量。</p>
+
+<p>在回合 $t$，规划器读取当前观测 $o_t$、任务语言 $\ell$ 以及从 <span class="kw-en">Task Specific Memory</span>（任务特定记忆）和 <span class="kw-en">Global Memory</span>（全局记忆）中检索到的上下文。随后，它通过向 <code>command.json</code> 写入一个 JSON 对象发出单条原语调用 $c_t \in \mathcal{P}$，该对象在 <code>action</code> 字段中指明原语名称，并附带相应的关键字参数。工作进程消费该文件，在实时环境中执行所选原语，并将下一个带序号的观测 $o_{t+1}$ 连同轻量级执行记录写入磁盘。规划器等待这些文件就绪后再选择下一原语。由此，每一步物理动作之后都会经过观测与诊断，再继续推进 <span class="kw-en">rollout</span>（轨迹展开）。表&nbsp;<a href="#tab-8">8</a> 列出了该 REPL 交互所交换的文件。</p>
+
+<div class="paper-table-block" id="tab-8">
+  <div class="table-caption"><strong>表 8：</strong>文件介导 REPL 使用的文件列表。正文将观测抽象为 RGB-D 与机器人状态；本附录同时列出用于同步与可审计性的诊断记录。</div>
+  <div class="table-scroll"><table class="paper-table">
+    <thead><tr><th>文件或产物</th><th>作用</th></tr></thead>
+    <tbody><tr class="rule-above"><td><code>command.json</code></td><td>规划器发出的原语调用 $c_t$。</td></tr><tr><td><code>state_NN.json</code></td><td>按步编号的任务语言、机器人 <span class="kw-en">proprioception</span>（本体感知）以及基准成功信号。</td></tr><tr><td>RGB-D / <span class="kw-en">world-map</span>（世界坐标图）文件</td><td>面向各基准的感知证据，用于语义识别与度量重接地。</td></tr><tr><td><code>log_NN.json</code></td><td>诊断记录，包含已接收指令、原语状态、步数计数以及可用的失败信息。</td></tr><tr><td><code>done_NN.flag</code> 或终止文件</td><td>同步信号，表明工作进程已完成当前原语的执行。</td></tr><tr><td><span class="kw-en">Task Specific Memory</span>（任务特定记忆）轨迹</td><td>单任务的仅追加 JSONL 过程记忆，每行对应一条原语指令。</td></tr><tr><td><span class="kw-en">Task Specific Memory</span>（任务特定记忆）摘要</td><td>JSON 语义记忆，总结任务结果、策略、恢复决策与失败模式。</td></tr><tr><td><span class="kw-en">Global Memory</span>（全局记忆）</td><td>面向原语库的跨任务 <span class="kw-en">success rules</span>（成功规则）与 <span class="kw-en">failure models</span>（失败模型）。</td></tr></tbody>
+  </table></div>
+</div>
+
+<p>序号 <code>NN</code> 单调递增。初始观测写入 <code>NN=00</code>；每执行一个原语即生成下一序号的状态、感知文件与诊断日志。这些记录在不向规划器暴露真实物体坐标的前提下，保证了整条轨迹展开的可审计性。</p>
+
+<p id="para-1-0-1"><span class="para-lead"><span class="kw-en">Task Specific Memory</span>（任务特定记忆）。</span> <span class="kw-en">Task Specific Memory</span>（任务特定记忆）保存已求解任务实例的可复用结构，包含一份过程性 JSONL 轨迹与一份语义性 JSON 摘要。轨迹记录发出了哪些原语调用；摘要记录该策略为何有效以及应当规避哪些问题。简化后的摘要示例如下：</p>
+
+<pre class="paper-listing"><code>{&quot;task&quot;:&quot;put the black bowl on the wooden tray&quot;,
+ &quot;success&quot;:true,
+ &quot;trace_file&quot;:&quot;task_specific_memory_put_black_bowl_on_tray_s0.jsonl&quot;,
+ &quot;strategy&quot;:&quot;use VLA for grasping, then analytic transport and release&quot;,
+ &quot;avoid&quot;:[&quot;do not reuse reference xyz values&quot;,
+          &quot;verify placement with the benchmark success signal&quot;]}</code></pre>
+
+<p>与之配对的过程轨迹保存原语顺序：</p>
+
+<pre class="paper-listing"><code>{&quot;action&quot;:&quot;vla_act&quot;,&quot;prompt&quot;:&quot;grasp the black bowl&quot;,&quot;max_chunks&quot;:2}
+{&quot;action&quot;:&quot;move_to&quot;,&quot;xyz&quot;:[0.12,-0.08,0.92],&quot;gripper&quot;:null}
+{&quot;action&quot;:&quot;release&quot;}</code></pre>
+
+<p>该轨迹是任务级求解骨架，而非开环动作轨迹。它记录了 <span class="kw-en">analytic primitives</span>（解析原语）与 VLA 驱动原语的编排顺序、VLA 调用所处的位置，以及 <span class="kw-en">contact-rich</span>（接触丰富）执行、搬运、释放与验证之间的切换节点。存储轨迹中的空间参数仅视作参考场景绑定。部署时，规划器复用这份记忆结构，但会依据当前观测对物体、固定装置、支撑面与目标位姿重新接地。</p>
+
+<p id="para-1-0-2"><span class="para-lead"><span class="kw-en">Global Memory</span>（全局记忆）。</span> <span class="kw-en">Global Memory</span>（全局记忆）保存与具体任务无关的原语库操作知识，并在重试前辅助诊断。精简示例如下：</p>
+
+<pre class="paper-listing"><code>Success rule:
+Use VLA primitives for contact-rich phases such as irregular grasping
+or fixture interaction. After a stable grasp, prefer analytic motion
+for long transport and precise placement.
+
+Failure model:
+If the gripper closes but the object does not move with the end effector,
+treat the attempt as an empty grasp. Re-localize the object and re-stage
+before retrying.
+
+Failure model:
+Do not terminate from visual proximity alone. Check the benchmark success
+signal and the latest execution record.</code></pre>
+
+<p id="para-1-0-3"><span class="para-lead">迭代记忆构建。</span> 记忆是在交互过程中逐步构建的，而非仅在轨迹展开结束后一次性写入。每次原语执行完毕，规划器都会读取新的观测与诊断记录，并将结果归类为“推进（progress）”、“可恢复失败（recoverable failure）”或“不可恢复失败（unrecoverable failure）”。成功的轨迹展开存入 <span class="kw-en">Task Specific Memory</span>（任务特定记忆）；可恢复失败保留在轨迹中并在语义摘要中加以解释，以便后续步骤记录纠正方式；失败尝试也会作为反面证据保留下来，并可能为 <span class="kw-en">Global Memory</span>（全局记忆）贡献新的 <span class="kw-en">failure models</span>（失败模型）。</p>
+
+<p>在多次尝试中，记忆会被持续精炼而非简单堆叠。如果后续尝试产生了更短或更可靠的解法，便可替换原有的过程轨迹，而早期失败观测仍作为未来规划的约束条件保留。这种分离让 Harness VLA 得以迁移“任务应当如何求解”，而不必机械重放“参考场景中物体当时恰好位于何处”。</p>
+
+<h2 id="app-B"><span class="sec-num">B</span>原语词表与环境特定扩展（Primitive Vocabulary and Environment-Specific Extensions）</h2>
+
+<p>本附录扩展第&nbsp;<a href="#sub-2-3">2.3</a> 节中的 <span class="kw-en">primitive vocabulary</span>（原语词表）。我们在所有基准测试中使用统一的原语名称；环境间的差异仅通过可用性、机械臂绑定与底层实现后端体现，除非 <span class="kw-en">embodiment</span>（具身本体）暴露了新的自由度，否则不将其视为新的原语名称。</p>
+
+<div class="paper-table-block" id="tab-9">
+  <div class="table-caption"><strong>表 9：</strong>三个基准 <span class="kw-en">embodiments</span>（具身本体）下的原语可用性。探索用工具 <span class="sc">reset</span> 仅支持自举阶段，不计入操作原语。</div>
+  <div class="table-scroll"><table class="paper-table">
+    <thead><tr><th>原语</th><th class="num">LIBERO</th><th class="num">RoboCasa365</th><th class="num">RoboTwin C2R</th></tr></thead>
+    <tbody><tr class="rule-above"><td><span class="sc">move_to</span></td><td class="num">支持</td><td class="num">支持</td><td class="num">支持</td></tr><tr><td><span class="sc">move_pose</span></td><td class="num">支持</td><td class="num">经由组合实现</td><td class="num">–</td></tr><tr><td><span class="sc">rotate_wrist</span></td><td class="num">支持</td><td class="num">–</td><td class="num">支持</td></tr><tr><td><span class="sc">rotate_pitch</span></td><td class="num">支持</td><td class="num">支持</td><td class="num">–</td></tr><tr><td><span class="sc">set_gripper</span></td><td class="num">支持</td><td class="num">支持</td><td class="num">支持</td></tr><tr><td><span class="sc">release</span></td><td class="num">支持</td><td class="num">支持</td><td class="num">支持</td></tr><tr><td><span class="sc">vla_act</span></td><td class="num">支持</td><td class="num">支持</td><td class="num">支持</td></tr><tr class="rule-above"><td><span class="sc">navigate_to</span></td><td class="num">–</td><td class="num">支持</td><td class="num">–</td></tr><tr><td><span class="sc">move_base</span></td><td class="num">–</td><td class="num">支持</td><td class="num">–</td></tr><tr><td><code>arm</code> 绑定</td><td class="num">–</td><td class="num">–</td><td class="num">支持</td></tr></tbody>
+  </table></div>
+</div>
+
+<p id="para-2-0-1"><span class="para-lead">通用 <span class="kw-en">analytic primitives</span>（解析原语）。</span> <span class="sc">move_to</span> 是共享的末端执行器搬运原语：它接收世界坐标系下的笛卡尔目标点，并委派给当前环境可用的求解器。内部后端可以是操作空间伺服、基于雅可比矩阵的控制器或逆运动学（IK）规划器，但对外暴露的原语语义完全一致。<span class="sc">move_pose</span> 在 <span class="sc">move_to</span> 基础上协同调节位置与俯仰角等姿态分量；当环境未直接暴露该原语时，相同行为通过 <span class="sc">rotate_pitch</span> 与 <span class="sc">move_to</span> 的简短组合表达。<span class="sc">rotate_wrist</span> 与 <span class="sc">rotate_pitch</span> 在保持当前空间位置不变的前提下施加偏航角与俯仰角设定点。<span class="sc">set_gripper</span> 将夹爪驱动至张开或闭合状态，<span class="sc">release</span> 则是带有释放 <span class="kw-en">post-condition</span>（后置条件）的对应张开原语。特定环境的夹爪符号约定均隐藏在该原语接口之后。</p>
+
+<p id="para-2-0-2"><span class="para-lead">移动底盘与双臂细节。</span> RoboCasa365 额外增加了两个移动底盘原语，因为厨房尺度任务需要在固定机械臂工作空间之外进行 <span class="kw-en">staging</span>（预定位）。<span class="sc">navigate_to</span> 是一个 <span class="kw-en">composite</span>（复合）原语，驱动底盘驶向世界坐标系下的平面目标点；<span class="sc">move_base</span> 则是 <span class="kw-en">atomic</span>（原子）原语，施加局部底盘速度设定点用于精细重定位。RoboTwin C2R 没有新增任何操作原语名，而是允许每个原语通过 <code>arm</code> 参数绑定至左臂、右臂或双臂任务模式。因此，交接类任务在该双臂绑定下表示为 <span class="sc">vla_act</span>、解析搬运与 <span class="sc">release</span> 的组合，而非单独定义新原语。</p>
+
+<p id="para-2-0-3"><span class="para-lead"><span class="sc">vla_act</span>。</span> <span class="sc">vla_act</span> 是词表中唯一的学习型原语。它绑定至当前基准所使用的 <span class="kw-en">frozen VLA</span>（冻结 VLA），依据提示词与实时观测执行 <span class="kw-en">action chunks</span>（动作块）。规划器配置一个 <span class="kw-en">stop predicate</span>（停止谓词） $\tau$，可对应提起并抓稳条件、接触状态条件、基准谓词或块数预算。同一原语由此涵盖抓取、放置、固定装置操纵、插装与双臂接触，同时保留规划器在 <span class="kw-en">semantic grounding</span>（语义接地）、空间重绑定、导航与 <span class="kw-en">re-staging</span>（重新预定位）上的职责。</p>
+
+<p id="para-2-0-4"><span class="para-lead">JSON 调用示例。</span> 所有原语共享紧凑的 JSON 指令格式，典型调用如下：</p>
+
+<pre class="paper-listing"><code>{&quot;action&quot;: <strong>&quot;move_to&quot;</strong>,     &quot;xyz&quot;: [-0.101, 0.202, 1.05],
+ &quot;arm&quot;: &quot;auto&quot;, &quot;gripper&quot;: &quot;open&quot;, &quot;tol&quot;: 0.012, &quot;max_steps&quot;: 80}
+{&quot;action&quot;: <strong>&quot;navigate_to&quot;</strong>, &quot;xy&quot;: [1.20, -0.35], &quot;tol&quot;: 0.05}
+{&quot;action&quot;: <strong>&quot;move_base&quot;</strong>,   &quot;forward&quot;: 0.10, &quot;lateral&quot;: 0.00,
+ &quot;turn&quot;: -0.15, &quot;steps&quot;: 12}
+{&quot;action&quot;: <strong>&quot;vla_act&quot;</strong>,     &quot;prompt&quot;: &quot;grasp the black bowl&quot;,
+ &quot;arm&quot;: &quot;auto&quot;, &quot;max_chunks&quot;: 30, &quot;stop&quot;: &quot;object_lifted&quot;}</code></pre>
+
+<p>具体数值容差与停止谓词随基准而异，但规划器始终通过上述统一原语名称与环境交互。</p>
+
+<h2 id="app-C"><span class="sec-num">C</span>评测基准详情（Details about the Evaluation Benchmark）</h2>
+
+<p>本附录记录评测所使用的基准构成、任务划分、<span class="kw-en">rollout</span>（轨迹展开）协议及成功判定标准。图&nbsp;<a href="#fig-10">10</a> 展示了四大基准家族。</p>
+
+<figure class="paper-figure" id="fig-10">
+<div class="fig-grid cols-2"><div><img src="assets/figures_libero.webp" alt="图 10" loading="lazy" decoding="async"></div><div><img src="assets/figures_liberopro.webp" alt="图 10" loading="lazy" decoding="async"></div></div>
+<div class="fig-grid cols-2"><div><img src="assets/figures_robocasa.webp" alt="图 10" loading="lazy" decoding="async"></div><div><img src="assets/figures_robotwin.webp" alt="图 10" loading="lazy" decoding="async"></div></div>
+<figcaption><strong>图 10：</strong>评测所用四大基准家族的代表性环境总览。每个基准刻画一类独特的操作场景：结构化桌面操作（LIBERO）、分布偏移下的鲁棒性（LIBERO-Pro）、长时程厨房操作（RoboCasa365）以及 <span class="kw-en">clean-to-randomized</span>（洁净到随机化）设定下的双臂操作（RoboTwin C2R）。</figcaption>
+</figure>
+
+<p>我们在四个基准家族上进行评测：LIBERO、LIBERO-Pro、RoboCasa365 与 RoboTwin C2R。LIBERO、LIBERO-Pro 与 RoboCasa365 采用 <span class="kw-en">few-shot</span>（少样本）协议：每个任务的种子 $s_0$（种子 0）仅作为探索参考种子用于构建 <span class="kw-en">Task Specific Memory</span>（任务特定记忆）。智能体在该种子上搜索成功的原语序列，并将所得审计摘要与 JSONL 指令轨迹存入 <span class="kw-en">Task Specific Memory</span>（任务特定记忆）。种子 $s_0$ 不计入报告评测；报告评测的轨迹展开均在留出种子上运行，在新初始状态下检索并重新接地对应的 <span class="kw-en">Task Specific Memory</span>（任务特定记忆）。RoboTwin C2R 则采用独立的 <span class="kw-en">zero-shot</span>（零样本）<span class="kw-en">clean-to-randomized</span>（洁净到随机化）协议。</p>
+
+<p>在所有基准中，任务成功与否均由基准提供的二元 <span class="kw-en">completion predicate</span>（完成谓词）判定。若在回合时域或最大步数预算耗尽前满足任务完成谓词，则该次轨迹展开计为成功。原语级 <span class="kw-en">post-conditions</span>（后置条件）（如 <span class="sc">vla_act</span> 或 <span class="sc">release</span> 的返回条件）仅决定单个原语何时交还控制权，不得替代最终任务成功谓词。</p>
+
+<h3 id="sub-C-1"><span class="sec-num">C.1</span>LIBERO 评测基准（LIBERO Evaluation Benchmark）</h3>
+
+<p>LIBERO&nbsp;[<a class="cite-link" href="#bib-liu2023libero">19</a>] 是一个按任务套件组织的语言条件化操作基准。我们在四个标准套件上评测：<span class="sc">LIBERO-Spatial</span>、<span class="sc">LIBERO-Object</span>、<span class="sc">LIBERO-Goal</span> 与 <span class="sc">LIBERO-10</span>。<span class="sc">LIBERO-Spatial</span> 侧重变化的空间关系，<span class="sc">LIBERO-Object</span> 变化目标物体身份，<span class="sc">LIBERO-Goal</span> 在相关场景下变化目标谓词，<span class="sc">LIBERO-10</span> 则包含更长时程的组合操作任务。</p>
+
+<p>每个套件包含 10 个语言条件化任务。对每个任务，种子 $s_0$（种子 0）仅用于探索任务与构建 <span class="kw-en">Task Specific Memory</span>（任务特定记忆）；报告评测使用十个留出种子 $s_1$–$s_{10}$，检索该记忆并在新初始状态下重新接地。因此，每个 LIBERO 套件包含 $10$ 个任务 $\times$ $10$ 个评测种子 $= 100$ 次报告轨迹展开，四个套件共 400 次（表&nbsp;<a href="#tab-10">10</a>）。</p>
+
+<div class="paper-table-block" id="tab-10">
+  <div class="table-caption"><strong>表 10：</strong>LIBERO 评测协议。</div>
+  <div class="table-scroll"><table class="paper-table">
+    <thead><tr><th>套件</th><th class="num">任务数</th><th class="num">每任务评测种子数</th><th class="num">报告轨迹展开数</th></tr></thead>
+    <tbody><tr class="rule-above"><td><span class="sc">LIBERO-Spatial</span></td><td class="num">10</td><td class="num">10</td><td class="num">100</td></tr><tr><td><span class="sc">LIBERO-Object</span></td><td class="num">10</td><td class="num">10</td><td class="num">100</td></tr><tr><td><span class="sc">LIBERO-Goal</span></td><td class="num">10</td><td class="num">10</td><td class="num">100</td></tr><tr><td><span class="sc">LIBERO-10</span></td><td class="num">10</td><td class="num">10</td><td class="num">100</td></tr><tr class="rule-above"><td>总计</td><td class="num">40</td><td class="num">–</td><td class="num">400</td></tr></tbody>
+  </table></div>
+</div>
+
+<p>成功率按本附录开头定义的基于谓词的规则计算。</p>
+
+<h3 id="sub-C-2"><span class="sec-num">C.2</span>LIBERO-Pro 评测基准（LIBERO-Pro Evaluation Benchmark）</h3>
+
+<p>LIBERO-Pro&nbsp;[<a class="cite-link" href="#bib-Lagrange1788">20</a>] 在 LIBERO 任务家族上引入受控扰动。我们评测四个任务家族：<span class="sc">Spatial</span>、<span class="sc">Object</span>、<span class="sc">Goal</span> 与 <span class="sc">LIBERO-10</span>。每个家族均在两类扰动设定下评测，记为 <strong>T</strong> 与 <strong>S</strong>：<strong>T</strong> 指任务或 <span class="kw-en">instruction-redirection</span>（指令重定向）设定，即指令被重定向至另一合法目标物体或目标条件；<strong>S</strong> 指互换或 <span class="kw-en">position-swap</span>（位置互换）设定，即指令保持不变而物体初始位置互换或重排。</p>
+
+<p>我们共评测八个 LIBERO-Pro 单元：<span class="sc">Spatial-T</span>、<span class="sc">Spatial-S</span>、<span class="sc">Object-T</span>、<span class="sc">Object-S</span>、<span class="sc">Goal-T</span>、<span class="sc">Goal-S</span>、<span class="sc">LIBERO-10-T</span> 与 <span class="sc">LIBERO-10-S</span>，每个单元含 10 个任务。与 LIBERO 相同，种子 $s_0$ 仅用于探索与构建 <span class="kw-en">Task Specific Memory</span>（任务特定记忆）；报告评测使用种子 $s_1$–$s_{10}$ 检索记忆并在新初始状态下重新接地。每个单元包含 $10$ 个任务 $\times$ $10$ 个评测种子 $= 100$ 次报告轨迹展开，总计 800 次。</p>
+
+<div class="paper-table-block" id="tab-11">
+  <div class="table-caption"><strong>表 11：</strong>LIBERO-Pro 评测协议。</div>
+  <div class="table-scroll"><table class="paper-table">
+    <thead><tr><th>评测单元</th><th class="num">任务数</th><th class="num">每任务评测种子数</th><th class="num">报告轨迹展开数</th></tr></thead>
+    <tbody><tr class="rule-above"><td><span class="sc">Spatial-T</span></td><td class="num">10</td><td class="num">10</td><td class="num">100</td></tr><tr><td><span class="sc">Spatial-S</span></td><td class="num">10</td><td class="num">10</td><td class="num">100</td></tr><tr><td><span class="sc">Object-T</span></td><td class="num">10</td><td class="num">10</td><td class="num">100</td></tr><tr><td><span class="sc">Object-S</span></td><td class="num">10</td><td class="num">10</td><td class="num">100</td></tr><tr><td><span class="sc">Goal-T</span></td><td class="num">10</td><td class="num">10</td><td class="num">100</td></tr><tr><td><span class="sc">Goal-S</span></td><td class="num">10</td><td class="num">10</td><td class="num">100</td></tr><tr><td><span class="sc">LIBERO-10-T</span></td><td class="num">10</td><td class="num">10</td><td class="num">100</td></tr><tr><td><span class="sc">LIBERO-10-S</span></td><td class="num">10</td><td class="num">10</td><td class="num">100</td></tr><tr class="rule-above"><td>总计</td><td class="num">80</td><td class="num">–</td><td class="num">800</td></tr></tbody>
+  </table></div>
+</div>
+
+<p>表&nbsp;<a href="#tab-11">11</a> 汇总了该评测矩阵。成功率按本附录开头定义的谓词规则计算。</p>
+
+<h3 id="sub-C-3"><span class="sec-num">C.3</span>RoboCasa 评测基准（RoboCasa Evaluation Benchmark）</h3>
+
+<p>RoboCasa365 将评测拓展至家庭厨房操作。我们使用 RoboCasa365 的 <code>target50</code> 划分，由三个任务组构成：<span class="sc">Atomic-Seen</span>、<span class="sc">Composite-Seen</span> 与 <span class="sc">Composite-Unseen</span>。<span class="sc">Atomic-Seen</span> 包含 18 个对应短时程厨房操作的原子任务；<span class="sc">Composite-Seen</span> 包含 16 个模板在预训练集中出现过的复合任务；<span class="sc">Composite-Unseen</span> 包含 16 个模板在预训练阶段留出、仅在目标评测中出现的复合任务。此处“已见（seen）”与“未见（unseen）”指任务模板是否出现在预训练集中，而非指具体回合、轨迹或场景是否被观测过。</p>
+
+<p>RoboCasa365 在全部三个划分的每个任务上均使用五个留出评测种子 $s_1$–$s_5$。种子 $s_0$ 仅用于探索与 <span class="kw-en">Task Specific Memory</span>（任务特定记忆）构建，不计入评测。由此得到 <span class="sc">Atomic-Seen</span> 的 $18 \times 5 = 90$ 次以及两个复合划分各 $16 \times 5 = 80$ 次，共覆盖 $50$ 个任务、$250$ 次轨迹展开（表&nbsp;<a href="#tab-12">12</a>）。GPT-5.5、Opus-4.7 与 GPT-6 Astra 三个规划器均采用同一协议。综合成功率对每个任务赋予等权；由于所有任务均含五个评测种子，该值等于在全部 $250$ 次轨迹展开上汇总计算的成功率。</p>
+
+<div class="paper-table-block" id="tab-12">
+  <div class="table-caption"><strong>表 12：</strong>RoboCasa365 评测协议。</div>
+  <div class="table-scroll"><table class="paper-table">
+    <thead><tr><th>划分</th><th class="num">任务数</th><th class="num">每任务评测种子数</th><th class="num">报告轨迹展开数</th></tr></thead>
+    <tbody><tr class="rule-above"><td><span class="sc">Atomic-Seen</span></td><td class="num">18</td><td class="num">5</td><td class="num">90</td></tr><tr><td><span class="sc">Composite-Seen</span></td><td class="num">16</td><td class="num">5</td><td class="num">80</td></tr><tr><td><span class="sc">Composite-Unseen</span></td><td class="num">16</td><td class="num">5</td><td class="num">80</td></tr><tr class="rule-above"><td>总计</td><td class="num">50</td><td class="num">5</td><td class="num">250</td></tr></tbody>
+  </table></div>
+</div>
+
+<p>成功率按本附录开头定义的谓词规则计算。</p>
+
+<h3 id="sub-C-4"><span class="sec-num">C.4</span>RoboTwin 洁净到随机化评测基准（RoboTwin Clean-to-Randomized Evaluation Benchmark）</h3>
+
+<p>RoboTwin C2R 是一个包含 50 个任务的双臂操作基准，覆盖抓放、堆叠、排序、交接、双臂搬运、<span class="kw-en">articulated-object interaction</span>（铰接物体交互）、按压点击、旋转、扫描以及容器放置等行为。</p>
+
+<p>RoboTwin C2R 采用独立的 <span class="kw-en">Clean-to-Randomized</span>（洁净到随机化）协议。对每个任务，从 <code>demo_clean</code> 设定中一个经官方脚本专家验证可行的种子获取 <span class="kw-en">Task Specific Memory</span>（任务特定记忆）轨迹，随后直接在官方 <code>demo_randomized</code> 设定的五个脚本专家验证随机化种子上进行评测。专家验证步骤仅用于确保采样到的任务实例在官方任务定义下具备可行性，它独立于本文方法，也不使用 Harness VLA 的轨迹展开来筛选种子。在随机化设定下不进行任何额外轨迹搜索、微调或任务级适配。该协议专门评估从洁净设定轨迹到随机化任务实例的 <span class="kw-en">zero-shot</span>（零样本）迁移能力。</p>
+
+<p>我们评测了全部 50 个 RoboTwin C2R 任务，每个任务在 <code>demo_randomized</code> 设定下评测 5 个种子，共 $50 \times 5 = 250$ 次报告轨迹展开（表&nbsp;<a href="#tab-13">13</a>）。</p>
+
+<div class="paper-table-block" id="tab-13">
+  <div class="table-caption"><strong>表 13：</strong>RoboTwin <span class="kw-en">clean-to-randomized</span>（洁净到随机化）评测协议。</div>
+  <div class="table-scroll"><table class="paper-table">
+    <thead><tr><th>协议</th><th class="num">任务数</th><th class="num">每任务评测种子数</th><th class="num">报告轨迹展开数</th></tr></thead>
+    <tbody><tr class="rule-above"><td>RoboTwin C2R</td><td class="num">50</td><td class="num">5</td><td class="num">250</td></tr></tbody>
+  </table></div>
+</div>
+
+<p>成功率按本附录开头定义的谓词规则计算，完成谓词由官方 RoboTwin C2R 任务特定评测器提供。</p>
+
+<h3 id="sub-C-5"><span class="sec-num">C.5</span>基准汇总（Benchmark Summary）</h3>
+
+<p>表&nbsp;<a href="#tab-14">14</a> 汇总了各个评测基准的规模。LIBERO 与 LIBERO-Pro 仅使用种子 $s_0$ 构建 <span class="kw-en">Task Specific Memory</span>（任务特定记忆），并在每任务十个留出种子 $s_1$–$s_{10}$ 上报告评测结果；RoboCasa365 沿用同样的参考种子约定，在三个划分上每任务评测五个留出种子 $s_1$–$s_5$；RoboTwin C2R 则采用 <span class="kw-en">clean-to-randomized</span>（洁净到随机化）评测，从一个专家验证的 <code>demo_clean</code> 种子获取 <span class="kw-en">Task Specific Memory</span>（任务特定记忆），并在专家验证的 <code>demo_randomized</code> 种子上评测。</p>
+
+<div class="paper-table-block" id="tab-14">
+  <div class="table-caption"><strong>表 14：</strong>评测基准规模汇总。</div>
+  <div class="table-scroll"><table class="paper-table">
+    <thead><tr><th>基准</th><th class="num">任务数</th><th class="num">每任务试验次数</th><th class="num">报告轨迹展开数</th></tr></thead>
+    <tbody><tr class="rule-above"><td>LIBERO</td><td class="num">40</td><td class="num">10</td><td class="num">400</td></tr><tr><td>LIBERO-Pro</td><td class="num">80</td><td class="num">10</td><td class="num">800</td></tr><tr><td>RoboCasa365</td><td class="num">50</td><td class="num">5</td><td class="num">250</td></tr><tr><td>RoboTwin C2R</td><td class="num">50</td><td class="num">5</td><td class="num">250</td></tr></tbody>
+  </table></div>
+</div>
+
+<h2 id="app-D"><span class="sec-num">D</span>VLA 模型实例化（VLA Model Instantiations）</h2>
+
+<p>我们在各基准测试中实例化了不同的 <span class="kw-en">vision-language-action</span>（视觉-语言-动作）模型，并在 Harness VLA 框架内将其统一抽象为单一 <span class="kw-en">contact-rich</span>（接触丰富）原语 <span class="sc">vla_act</span>。</p>
+
+<h3 id="sub-D-1"><span class="sec-num">D.1</span>$\pi_{\mathrm{RLinf}}$：RLinf 发布的 LIBERO 检查点</h3>
+
+<p>在 LIBERO 与 LIBERO-Pro 上，我们采用 RLinf 发布的 <code>pi05_libero130_fullshot</code> 检查点（记为 $\pi_{\mathrm{RLinf}}$）作为冻结的 <span class="kw-en">vision-language-action</span>（视觉-语言-动作）策略。该模型基于 $\pi_{0.5}$ 架构，我们直接采用这一官方 $\pi_{0.5}$-SFT 检查点，在 Harness VLA 框架内作为冻结的 <span class="sc">vla_act</span> 接触丰富执行原语。</p>
+
+<p id="para-4-1-1"><span class="para-lead">架构。</span> $\pi_{\mathrm{RLinf}}$ 沿用 $\pi_{0.5}$ 视觉-语言-动作架构，将包括视觉观测 $I_t$、语言指令 $\ell$ 与机器人状态 $q_t$ 在内的多模态输入编码为统一的 Transformer 表示。模型从预训练视觉-语言骨干初始化，并通过监督学习对齐至机器人动作空间。与 $\pi_{0.5}$ 一致，$\pi_{\mathrm{RLinf}}$ 支持层级推理，在单一策略内部联合建模高层语义子任务预测与底层动作生成。</p>
+
+<p id="para-4-1-2"><span class="para-lead">动作建模。</span> $\pi_{\mathrm{RLinf}}$ 采用 $\pi_{0.5}$ 引入的两阶段推理范式：给定观测与语言指令，模型先预测高层子任务 $\hat{\ell}$（例如 “pick up the plate”），再以此为条件生成底层动作。底层策略输出连续 <span class="kw-en">action chunks</span>（动作块） $a_{t:t+H}$，可通过 FAST 分词或基于流的连续建模表示，从而实现稳定的 <span class="kw-en">contact-rich</span>（接触丰富）操作。</p>
+
+<p id="para-4-1-3"><span class="para-lead">训练。</span> 该模型遵循 $\pi_{0.5}$ 训练协议在 LIBERO-130 数据集上进行监督微调，得到官方 $\pi_{0.5}$-SFT 检查点。在本文工作中，未进行任何额外训练或适配，评测全程保持模型完全冻结。</p>
+
+<p id="para-4-1-4"><span class="para-lead">性能。</span> 在 LIBERO 基准上，$\pi_{\mathrm{RLinf}}$ 达到 $95.3\%$ 的成功率，展现出强劲的分布内操作能力；在引入指令扰动与组合变化的 LIBERO-Pro 上，性能骤降至 $50.0\%$，暴露出对分布偏移的敏感性。</p>
+
+<p id="para-4-1-5"><span class="para-lead">本文中的角色。</span> 在本文中，$\pi_{\mathrm{RLinf}}$ 作为 Harness VLA 框架内的冻结底层执行模块，承担 LIBERO 与 LIBERO-Pro 任务的接触丰富操作原语。</p>
+
+<h3 id="sub-D-2"><span class="sec-num">D.2</span>RLDX-1</h3>
+
+<p>RLDX-1 用于 RoboCasa365 厨房操作任务。它是一款面向跨多样机器人 <span class="kw-en">embodiments</span>（具身本体）通用灵巧操作的大规模 <span class="kw-en">vision-language-action</span>（视觉-语言-动作，VLA） 基础模型。本文中，我们直接使用官方 RLDX-1 检查点并在评测期间保持完全冻结，将其视作 Harness VLA 框架内的 <span class="sc">vla_act</span> 接触丰富执行原语。</p>
+
+<p id="para-4-2-1"><span class="para-lead">架构。</span> RLDX-1 采用 <span class="kw-en">Multi-Stream Action Transformer</span>（多流动作 Transformer，MSAT） 作为核心动作建模架构。系统首先利用基于 Qwen3-VL 8B 的 <span class="kw-en">Vision-Language Model</span>（视觉-语言模型，VLM） 编码多帧视频观测与语言指令，并通过认知词元（cognition tokens）提取动作相关表征。系统进一步引入记忆模块聚合历史认知特征，生成历史感知表征。动作模型构建在 MSAT 之上，将认知流与动作流解耦，并在具备物理信号时可选地引入物理流；这些流通过跨流自注意力联合建模，实现对视觉、语言、状态与物理信号的统一处理。</p>
+
+<p id="para-4-2-2"><span class="para-lead">动作建模。</span> RLDX-1 采用基于 <span class="kw-en">flow-matching</span>（流匹配）的扩散 Transformer 训练连续动作预测。模型学习将带噪动作轨迹映射到洁净动作序列的速度场，并通过迭代去噪生成未来动作。推理阶段，模型以分块方式输出 <span class="kw-en">action chunks</span>（动作块），并顺序执行部分动作块以实现稳定闭环控制；存在物理信号时亦协同建模，以增强接触丰富操作能力。</p>
+
+<p id="para-4-2-3"><span class="para-lead">训练。</span> 本文直接使用官方 RLDX-1 检查点并在评测全程冻结全部参数，不进行任何额外训练或微调。该模型已在原流水线中完成多阶段训练，此处作为统一执行策略使用。</p>
+
+<p id="para-4-2-4"><span class="para-lead">性能。</span> 在 RoboCasa365 基准上，RLDX-1 在 <span class="sc">Atomic-Seen</span> 上取得 $60.0\%$、在 <span class="sc">Composite-Seen</span> 上取得 $21.3\%$、在 <span class="sc">Composite-Unseen</span> 上取得 $5.0\%$，综合加权成功率为 $30.0\%$。结果表明该模型在原子级接触丰富操作上表现出色，但在组合与分布外设定下性能显著下滑。</p>
+
+<p id="para-4-2-5"><span class="para-lead">本文中的角色。</span> 在本文中，RLDX-1 作为 Harness VLA 框架内的冻结底层执行模块，承担 RoboCasa365 厨房操作的接触丰富原语。</p>
+
+<h3 id="sub-D-3"><span class="sec-num">D.3</span>LingBot-VLA</h3>
+
+<p>LingBot-VLA&nbsp;[<a class="cite-link" href="#bib-wu2026pragmatic">25</a>] 是本文 RoboTwin 双臂操作后端所依托的视觉-语言-动作模型。它是一款面向多样真机 <span class="kw-en">embodiments</span>（具身本体）连续控制的大规模 VLA 基础模型。本文中，我们将经 RoboTwin 后训练的 LingBot-VLA 检查点作为 Harness VLA 框架内的冻结底层执行模块。</p>
+
+<p id="para-4-3-1"><span class="para-lead">架构。</span> 该模型构建于预训练 Qwen2.5-VL 视觉-语言骨干之上，并扩展了 <span class="kw-en">Mixture-of-Transformers</span>（混合 Transformer，MoT） 架构，将视觉-语言推理与动作生成分离到专用 Transformer 通路中。两条通路通过共享自注意力耦合，在实现统一多模态序列建模的同时缓解跨模态干扰；另设动作专家模块以多模态嵌入为条件预测连续控制信号。</p>
+
+<p id="para-4-3-2"><span class="para-lead">动作建模。</span> LingBot-VLA 采用 <span class="kw-en">flow-matching</span>（流匹配）公式进行连续动作预测。为提升长时程操作中的时间一致性，它采用分块动作解码（chunked action decoding），在单次前向传播中自回归预测固定长度动作序列。块大小设为 $T = 50$，从而实现稳定且时间连贯的控制。</p>
+
+<p id="para-4-3-3"><span class="para-lead">训练。</span> 该模型首先在采集自 9 种机器人 <span class="kw-en">embodiments</span>（具身本体）的大规模真机双臂遥操作数据上预训练，获得广泛的跨本体泛化能力；随后在 RoboTwin 操作轨迹上进一步进行 <span class="kw-en">supervised fine-tuning</span>（监督微调，SFT） 以专精于双臂操作任务。完成这一后训练阶段后，该检查点在所有直接 VLA 基线与 Harness VLA 评测中均保持冻结。</p>
+
+<p id="para-4-3-4"><span class="para-lead">训练配置。</span> 表&nbsp;<a href="#tab-15">15</a> 汇总了后训练阶段的关键超参数，对应本文汇报的全部 LingBot-VLA 后训练实验配置。</p>
+
+<div class="paper-table-block" id="tab-15">
+  <div class="table-caption"><strong>表 15：</strong>LingBot-VLA 在 RoboTwin 上的后训练配置。</div>
+  <div class="table-scroll"><table class="paper-table">
+    <thead><tr><th><strong>类别</strong></th><th><strong>配置</strong></th></tr></thead>
+    <tbody><tr class="group-row rule-above"><td colspan="2"><em>优化（Optimization）</em></td></tr><tr><td>优化器</td><td>AdamW</td></tr><tr><td>学习率</td><td>$1 \times 10^{-4}$</td></tr><tr><td>视觉编码器学习率</td><td>$1 \times 10^{-6}$</td></tr><tr><td>权重衰减</td><td>0</td></tr><tr><td>损失函数</td><td>L1 Flow Matching (<code>L1_FM</code>)</td></tr><tr class="group-row rule-above"><td colspan="2"><em>序列建模（Sequence Modeling）</em></td></tr><tr><td>动作块大小（Chunk size）</td><td>50</td></tr><tr><td>最大序列长度</td><td>2048</td></tr><tr><td>流步数（Flow steps）</td><td>10</td></tr><tr><td>最大动作维度</td><td>75</td></tr><tr><td>最大状态维度</td><td>75</td></tr><tr class="group-row rule-above"><td colspan="2"><em>训练设置（Training Setup）</em></td></tr><tr><td>全局批大小（Global batch size）</td><td>256</td></tr><tr><td>图像分辨率</td><td>$224 \times 224$</td></tr><tr><td>相机视角</td><td>顶部 + 左腕 + 右腕</td></tr><tr class="group-row rule-above"><td colspan="2"><em>系统（System）</em></td></tr><tr><td>精度</td><td>混合精度（bf16/fp32）</td></tr><tr><td>分布式训练</td><td>FSDP2</td></tr></tbody>
+  </table></div>
+</div>
+
+<p id="para-4-3-5"><span class="para-lead">性能。</span> 在 RoboTwin 随机化评测设定下，LingBot-VLA 在直接冻结策略配置（即不经智能体级分解或外部规划、独立运行策略）中取得 $50.4\%$ 的成功率。该直接基线不同于主表中的外部 $\pi_{0.5}$ 对比项：LingBot-VLA 是 Harness VLA 实际使用的 RoboTwin 专用冻结 VLA 后端，而 $\pi_{0.5}$ 则是代表性外部 VLA 基线。该结果表明，LingBot-VLA 在智能体级分解之前就已具备强劲且稳定的接触丰富操作能力。</p>
+
+<p id="para-4-3-6"><span class="para-lead">本文中的角色。</span> 在本文中，LingBot-VLA 作为 Harness VLA 内的冻结执行模块，充当 RoboTwin 双臂控制的底层接触丰富操作原语。</p>
+
+<h3 id="sub-D-4"><span class="sec-num">D.4</span>统一抽象（Unified Abstraction）</h3>
+
+<p>在全部基准测试中，异构的视觉-语言-动作模型被统一抽象为可互换的 <span class="kw-en">contact-rich</span>（接触丰富）执行原语。LLM 规划器负责 <span class="kw-en">semantic grounding</span>（语义接地）、空间分解与长时程任务规划，而各个 VLA 仅在当前观测条件下被调用，用于执行局部化物理交互。</p>
+
+<h2 id="app-E"><span class="sec-num">E</span>智能体提示词规范（Agent Prompt Specification）</h2>
+
+<p>本附录详细说明 Harness VLA 中 LLM 规划器所使用的任务提示词。这份提示词不仅是自然语言任务指令，更是每次 <span class="kw-en">rollout</span>（轨迹展开）前交予智能体的操作手册：它规定了文件介导交互协议、允许用于感知的观测文件、允许使用的 <span class="kw-en">primitive vocabulary</span>（原语词表）、冻结 VLA 原语接口、<span class="kw-en">Task Specific Memory</span>（任务特定记忆）的使用方式，以及为保证可复现性必须写出的输出产物。</p>
+
+<p>所有基准提示词均遵循共享核心设计。单一基准无关的提示词模板定义了智能体职责，各基准仅实例化对应的槽位——包括成功谓词、机器人 <span class="kw-en">embodiment</span>（具身本体）、相机文件、原语模式、VLA 后端、<span class="kw-en">Task Specific Memory</span>（任务特定记忆）路径以及已知恢复规则。这一共享结构至关重要，因为本文的实证对比是在 LIBERO / LIBERO-Pro、RoboCasa365 与 RoboTwin C2R 上评测同一套 <span class="kw-en">agentic harness</span>（智能体运行框架），而非为各环境手工拼凑彼此孤立的控制器。</p>
+
+<h3 id="sub-E-1"><span class="sec-num">E.1</span>共享提示词核心（Shared Prompt Core）</h3>
+
+<p>共享提示词采用第二人称撰写，直接面向智能体下达要求。其首段界定了智能体角色（下文代码框保留原始英文提示词以便复现）：</p>
+
+<pre class="paper-listing"><code>You are an LLM-in-the-loop hybrid manipulation agent for {BENCHMARK}.
+A benchmark driver is already running and waiting for your commands.
+Your job is to complete the task by reading the task state, localizing
+objects from perception, choosing and executing available primitives,
+invoking the VLA when contact-rich behavior is needed, and writing a
+reproducible audit.</code></pre>
+
+<p>共享提示词的其余部分按表&nbsp;<a href="#tab-16">16</a> 所汇总的模块组织。每个模块均出现在所有基准提示词中，而各基准特定提示词则填入具体字段，例如 <code>state.libero_terminated</code>、<code>state.success</code>、<code>eval_success</code>、相机名称与原语模式。</p>
+
+<div class="paper-table-block" id="tab-16">
+  <div class="table-caption"><strong>表 16：</strong>智能体任务提示词中的共享模块。每个基准特定提示词均保留该结构，并填入环境特定细节。</div>
+  <div class="table-scroll"><table class="paper-table">
+    <thead><tr><th>提示词模块</th><th>提供给智能体的信息</th></tr></thead>
+    <tbody><tr class="rule-above"><td>角色与成功信号</td><td>闭环控制；优化基准谓词而非视觉猜测。</td></tr><tr><td>感知隔离</td><td>禁用真实位姿或仿真器内部状态；仅从 RGB-D 与 <span class="kw-en">world maps</span>（世界坐标图）定位。</td></tr><tr><td>基于文件的 REPL</td><td>写入一条 JSON 指令，等待执行完毕，读取刷新产物，循环迭代。</td></tr><tr><td><span class="kw-en">Primitive vocabulary</span>（原语词表）</td><td>允许的原语模式及控制器语义，包括夹爪、机械臂与步数约定。</td></tr><tr><td>VLA 分工</td><td>VLA 负责 <span class="kw-en">contact-rich</span>（接触丰富）阶段；<span class="kw-en">analytic primitives</span>（解析原语）负责接地、<span class="kw-en">staging</span>（预定位）、搬运、释放与恢复。</td></tr><tr><td>任务语言</td><td>状态文件中的任务语言具有权威性；不得凭文件名或编号猜测任务。</td></tr><tr><td>种子 0 <span class="kw-en">Task Specific Memory</span>（任务特定记忆）</td><td>JSON 审计记录策略与失败模式；JSONL 轨迹记录原语执行顺序。</td></tr><tr><td><span class="kw-en">Global Memory</span>（全局记忆）</td><td>提供超越种子 0 任务特定记忆的跨任务可复用 <span class="kw-en">success rules</span>（成功规则）与失败观测。</td></tr><tr><td>闭环恢复</td><td>每次原语后核查状态、日志、RGB 与几何信息；先诊断再重试。</td></tr><tr><td>预算与重置策略</td><td>跟踪预算与重置策略；严格评测阶段禁用重置。</td></tr><tr><td>输出规范</td><td>无论轨迹展开成功或失败，均须写出审计记录与指令轨迹。</td></tr></tbody>
+  </table></div>
+</div>
+
+<h3 id="sub-E-2"><span class="sec-num">E.2</span>感知与文件介导控制（Perception and File-Mediated Control）</h3>
+
+<p>共享提示词显式规定了感知隔离，明确禁止访问特权信息（如物体真实位姿或仿真器内部状态），以强制落实贴近现实的部分可观测设定，避免决策依赖任何神谕级环境访问。智能体从状态文件获取物体名称与 <span class="kw-en">proprioception</span>（本体感知），但获取不到物体坐标；它必须在 RGB 图像中选取像素并索引对应的预计算 <span class="kw-en">world map</span>（世界坐标图），从而把所有空间推理完全建立在感知输入而非隐藏状态变量之上。通用定位指令如下：</p>
+
+<p>samepage</p>
+
+<pre class="paper-listing"><code>1. Identify the relevant object, fixture, target surface, or relation
+   landmark from RGB.
+2. Pick pixels on the visible surface of that entity.
+3. Index the matching precomputed world map at those pixels.
+4. Sample multiple stable pixels and use a robust statistic, typically
+   the median.
+5. Avoid rims, object edges, table gaps, holes, reflections, and
+   background pixels.
+6. Re-localize whenever the robot, camera, object, base, fixture, or
+   grasp state changes.</code></pre>
+
+<p>samepage</p>
+
+<p>这一感知规则与全文采用的 REPL 执行契约相配套：</p>
+
+<p>samepage</p>
+
+<pre class="paper-listing"><code>1. Write one JSON command to {WORKDIR}/command.json.
+2. Wait until the driver finishes that primitive, typically via
+   done_NN.flag, log_NN.json, or a benchmark-specific terminal file.
+3. Read the new state_NN.json, log_NN.json, images, depth maps, and
+   world maps.
+4. Decide the next command from the new evidence.</code></pre>
+
+<p>samepage</p>
+
+<p>由此，提示词在指令层面落实了框架描述中的同一闭环行为：每次原语调用都被视为一次实验，必须先观测其结果再发出下一条指令。</p>
+
+<h3 id="sub-E-3"><span class="sec-num">E.3</span>种子 0 <span class="kw-en">Task Specific Memory</span>（任务特定记忆）（Seed 0 Task Specific Memory）</h3>
+
+<p>提示词中与记忆最核心相关的部分是对种子 0 <span class="kw-en">Task Specific Memory</span>（任务特定记忆）的使用规范。<span class="kw-en">Task Specific Memory</span>（任务特定记忆）并非供机械回放的普通示教，而是将语义策略与具体原语执行解耦的结构化记忆对象。在各基准测试中，提示词指示智能体查找两个互补文件：</p>
+
+<pre class="paper-listing"><code>{TASK}_s0.json (Task Specific Memory audit JSON)
+{TASK}_s0.jsonl (Task Specific Memory command JSONL)</code></pre>
+
+<p>JSON 文件是种子 0 轨迹展开的审计与策略摘要，记录参考运行的结果，并提供关于求解策略、有效原语选择、恢复决策以及探索期观察到的失败模式的高层备注。它不作为动作轨迹直接回放；相反，智能体先借此理解参考解法的原理，再查阅 JSONL 指令轨迹以获取具体原语顺序。依基准不同，该 JSON 包含轨迹展开结果、成功状态、指令或步数计数、策略笔记、失败观测以及终态摘要。</p>
+
+<p>JSONL 文件是可执行指令轨迹，每行存储智能体在参考轨迹展开期间发出的一条 JSON 原语。智能体读取该轨迹以还原解法的过程结构：原语调用顺序、解析动作与 VLA 动作的选取、VLA 调用次数与位置，以及感知、<span class="kw-en">staging</span>（预定位）、<span class="kw-en">contact-rich</span>（接触丰富）执行、搬运、释放与验证之间的切换点。该轨迹被用作结构先验而非待回放轨迹；所有空间参数在执行前都须依据当前观测重新接地。提示词给出如下规则：</p>
+
+<p>samepage</p>
+
+<pre class="paper-listing"><code>Use the JSON audit to understand why the strategy worked and what to
+avoid. Use the JSONL trace to understand what was executed and in what
+order. Reuse the Task Specific Memory procedural structure, but never replay literal
+coordinates. Previous xyz, xy, quat, pixel locations, base poses, and
+fixture coordinates belong to the seed 0 scene. Re-localize every current
+object, destination, support surface, relation landmark, and fixture from
+the current images and world maps.</code></pre>
+
+<p>samepage</p>
+
+<p>该规则正是第&nbsp;<a href="#sub-2-2">2.2</a> 节 <span class="kw-en">Task Specific Memory</span>（任务特定记忆）在提示词层面的实现，使规划器能够迁移成功解法的结构，同时将全部几何信息接地于当前轨迹展开。</p>
+
+<h3 id="sub-E-4"><span class="sec-num">E.4</span><span class="kw-en">Global Memory</span>（全局记忆）（Global Memory）</h3>
+
+<p><span class="kw-en">Global Memory</span>（全局记忆）与种子 0 <span class="kw-en">Task Specific Memory</span>（任务特定记忆）形成互补。后者属于任务特定的过程上下文，记录单次参考轨迹展开的 JSON 审计与 JSONL 指令轨迹；前者则与具体任务无关，保存面向固定 <span class="kw-en">primitive library</span>（原语库）的可复用 <span class="kw-en">success rules</span>（成功规则）与 <span class="kw-en">failure models</span>（失败模型），包括已知的 VLA 工作条件、<span class="kw-en">empty-grasp</span>（空抓）失败、<span class="kw-en">false visual success</span>（虚假视觉成功）、不稳定 <span class="kw-en">staging</span>（预定位）及恢复模式。它在闭环执行期间作为上下文指引使用，而非待回放的动作轨迹。</p>
+
+<p>samepage</p>
+
+<pre class="paper-listing"><code>Use Global Memory to check:
+1. known success rules for VLA and analytic primitives;
+2. known failure models before repeating or repairing an action;
+3. empty grasps, wrong-object attempts, false visual success, and
+   unstable staging;</code></pre>
+
+<p>samepage</p>
+
+<h3 id="sub-E-5"><span class="sec-num">E.5</span>各基准特定提示词实例化（Benchmark-Specific Prompt Instantiations）</h3>
+
+<p>表&nbsp;<a href="#tab-17">17</a> 与表&nbsp;<a href="#tab-18">18</a> 总结了共享提示词在各基准上的实例化方式。我们将其划分为接口级字段与环境上下文字段：前者指定成功谓词、冻结 VLA 入口及必需审计产物；后者记录使共享提示词适配各基准的 <span class="kw-en">embodiment</span>（具身本体）与控制假设。</p>
+
+<div class="paper-table-block" id="tab-17">
+  <div class="table-caption"><strong>表 17：</strong>各基准上的接口级提示词实例化。正文将异构的 VLA 原语名统一抽象为 <span class="sc">vla_act</span> 接口。</div>
+  <div class="table-scroll"><table class="paper-table">
+    <thead><tr><th>基准</th><th>成功信号</th><th>VLA 接口</th><th>输出产物</th></tr></thead>
+    <tbody><tr class="rule-above"><td>LIBERO / LIBERO-Pro</td><td><code>libero_terminated</code></td><td><span class="sc">vla_act</span></td><td>指令 JSONL；审计 JSON</td></tr><tr class="rule-above"><td>RoboCasa365</td><td><code>success</code></td><td><span class="sc">vla_act</span></td><td>指令 JSONL；审计 JSON</td></tr><tr class="rule-above"><td>RoboTwin C2R</td><td><code>eval_success</code></td><td><span class="sc">vla_act</span></td><td>指令 JSONL；审计 JSON</td></tr></tbody>
+  </table></div>
+</div>
+
+<div class="paper-table-block" id="tab-18">
+  <div class="table-caption"><strong>表 18：</strong>基准特定提示词提供的环境上下文。</div>
+  <div class="table-scroll"><table class="paper-table">
+    <thead><tr><th>基准</th><th>环境特定提示词特化内容</th></tr></thead>
+    <tbody><tr class="rule-above"><td>LIBERO / LIBERO-Pro</td><td>单臂桌面操作；固定智能体视角（agentview）与移动腕部 RGB-D / <span class="kw-en">world-map</span>（世界坐标图）观测；<span class="kw-en">contact-rich</span>（接触丰富）步骤后由智能体侧负责搬运、释放与视觉验证。</td></tr><tr class="rule-above"><td>RoboCasa365</td><td>移动厨房操作；可调用底盘运动抵达较远固定装置；底盘移动后智能体重新定位；面向固定装置的 <span class="kw-en">staging</span>（预定位）以及对达上限但仍在推进的接触尝试的续行均纳入操作策略。</td></tr><tr class="rule-above"><td>RoboTwin C2R</td><td>双臂操作；手动运动指令绑定至指定机械臂；头部及左右腕部观测提供感知；手动原语围绕接触丰富尝试支持观测刷新、非抓取运动、释放、终止与恢复。</td></tr></tbody>
+  </table></div>
+</div>
+
+<p id="para-5-5-1"><span class="para-lead">LIBERO / LIBERO-Pro。</span> 标准 LIBERO 与 LIBERO-Pro 共享 LIBERO 家族提示词：</p>
+
+<pre class="paper-listing"><code>You are an LLM-in-the-loop hybrid driver for the LIBERO PRO/LIBERO
+benchmark.</code></pre>
+
+<p>该实例化面向单臂桌面操作对共享提示词进行特化，定义了用于感知接地的 LIBERO 观测文件，包括固定的 agentview RGB-D / <span class="kw-en">world-map</span>（世界坐标图）文件与用于近距重定位的移动腕部相机文件。统一的 <span class="sc">vla_act</span> 接口用于 <span class="kw-en">contact-rich</span>（接触丰富）步骤，涵盖抓取以及闭环铰接物体、按键或旋钮操作。接触建立后，智能体仍负责目标识别、场景重定位、自由空间搬运、释放及进展验证。</p>
+
+<p id="para-5-5-2"><span class="para-lead">RoboCasa365。</span> RoboCasa 提示词将共享结构实例化至移动厨房操作：</p>
+
+<pre class="paper-listing"><code>You are an LLM-in-the-loop hybrid driver for the RoboCasa365 kitchen
+benchmark.</code></pre>
+
+<p>该实例化在共享操作循环中加入了移动底盘 <span class="kw-en">staging</span>（预定位）。智能体从 RGB-D / <span class="kw-en">world-map</span>（世界坐标图）观测接地物体与固定装置，使用 <code>navigate_to</code> 进行粗略底盘就位，使用 <code>move_base</code> 进行小幅局部微调。由于底盘运动会改变机器人视角及机械臂相对工作空间，提示词强调导航后必须重新定位再继续操作。</p>
+
+<p>统一的 <span class="sc">vla_act</span> 接口提供接触丰富原语。VLA 指令采用完整任务语言，规划器决定在局部 <span class="kw-en">staging</span>（预定位）后调用，还是在更大范围的全身交互中调用。若一次 VLA 调用达到块数上限但仍在有效推进，则将其作为续行情形处理而非立即判定失败，从而可继续该 VLA 调用而不被手动指令打断。</p>
+
+<p id="para-5-5-3"><span class="para-lead">RoboTwin C2R。</span> RoboTwin 提示词将共享核心实例化至双臂操作：</p>
+
+<pre class="paper-listing"><code>You are an LLM-in-the-loop hybrid manipulation agent for the RoboTwin
+benchmark.</code></pre>
+
+<p>该实例化面向双臂设定特化提示词。手动运动指令包含显式左右臂绑定，观测流涵盖头部及左右腕部视角及其对应的深度图与 <span class="kw-en">world-map</span>（世界坐标图）文件。驱动程序通过 <code>eval_success</code> 汇报官方 RoboTwin 成功信号，并在轨迹展开退出时写出终止文件 <code>final.json</code>。</p>
+
+<p>接触丰富接口暴露为 <span class="sc">vla_act</span>，用于成抓、重抓、交接抓取、双臂成抓及其他接触丰富阶段；手动原语围绕这些 VLA 尝试完成观测刷新、非抓取运动、释放、终止与恢复。RoboTwin 另要求输出一份诊断 Markdown 文件用于事后分析。</p>
+
+<h3 id="sub-E-6"><span class="sec-num">E.6</span>精简提示词骨架（Compact Prompt Skeleton）</h3>
+
+<p>为求完整，下方代码框给出了支撑全部四份提示词文件的精简共享骨架；各基准特定提示词会将花括号槽位替换为上文所述的具体值。</p>
+
+<pre class="paper-listing"><code>You are an LLM-in-the-loop hybrid manipulation agent for {BENCHMARK}.
+The benchmark driver is already running in {WORKDIR}. Complete the task
+by reading state and perception files, localizing task entities from RGB
+and world maps, invoking only the allowed primitives, using the frozen VLA
+for contact-rich behavior, and writing a reproducible audit.
+
+1. ROLE AND SUCCESS SIGNAL
+You are a closed-loop controller. Optimize {SUCCESS_SIGNAL}, not a visual
+guess. Continue until success, budget exhaustion, or unrecoverability.
+
+2. PERCEPTION ISOLATION
+Do not query simulator object poses or hidden task initialization. Use
+RGB for semantic identity and depth/world maps for metric localization.
+Re-localize after every object, camera, robot, base, or grasp change.
+
+3. FILE-BASED REPL
+Write one JSON command to {WORKDIR}/command.json. Wait for the driver
+result. Read state_NN.json, log_NN.json, images, depth maps, and world
+maps. Then decide the next command.
+
+4. PRIMITIVE VOCABULARY
+Use only {PRIMITIVE_SCHEMAS}. Preserve exact syntax and controller
+semantics, including gripper sign, arm binding, chunk budgets, and step
+costs.
+
+5. DIVISION OF LABOR BETWEEN YOU AND THE VLA
+Use {VLA_PRIMITIVE} for grasping, re-grasping, articulated contact,
+insertion, pressing, seating, and other contact-rich phases. Use analytic
+primitives for grounding, staging, free-space transport, release,
+verification, and recovery.
+
+6. TASK LANGUAGE
+Read task_language from the state file. It is authoritative. Do not infer
+the task from filenames, object lists, task indices, or neighboring
+Task Specific Memory files.
+
+7. SEED 0 TASK SPECIFIC MEMORY AND GLOBAL MEMORY
+Read the task-matched seed 0 Task Specific Memory audit JSON to understand
+why the task-specific strategy worked and what failed. Read the seed 0
+Task Specific Memory JSONL to recover what was executed and in what
+order. Read Global Memory for cross-task success rules and failure models.
+Use Task Specific Memory as the task-specific procedural skeleton, but use
+Global Memory and current perception to decide when to re-ground, verify,
+recover, or stop. Never replay literal coordinates.
+
+8. CLOSED-LOOP VERIFICATION AND RECOVERY
+After every command, inspect state, logs, RGB, and world maps. Diagnose
+wrong-object selection, poor stance, VLA miss, short placement, hidden
+predicate failure, or unrecoverable displacement before acting again.
+
+9. BUDGET, RESET, AND TERMINATION
+Track the benchmark budget and reset policy. Do not reset in strict
+evaluation. Stop only on success, budget exhaustion, or unrecoverability.
+
+10. OUTPUT DISCIPLINE
+Write the required audit JSON and command-trace JSONL. The audit JSON
+records the benchmark success status and the final outcome fields used
+for evaluation and success-rate computation. The JSONL trace records the
+agent&#x27;s executed primitive commands in order, enabling inspection and
+analysis of the agent&#x27;s decision process.
+
+11. OPERATING LOOP
+Read prompt, state, task language, perception, Task Specific Memory, and
+Global Memory. Localize entities. Execute one primitive. Observe. Recover.
+Repeat. Write outputs.</code></pre>
+
+<p>这种结构化提示词设计将 Harness VLA 的通用操作协议与基准特定假设清晰解耦，为在其他操作基准上构建智能体提示词提供了可复用模板。</p>
+
+<h2 id="app-F"><span class="sec-num">F</span>原语使用统计（Primitive Usage Statistics）</h2>
+
+<p>表&nbsp;<a href="#tab-19">19</a> 汇总了 Harness VLA (CC) 在 LIBERO-Pro 系列、RoboTwin C2R 与 RoboCasa365 运行期间发出的原语调用统计。我们遵循表&nbsp;<a href="#tab-9">9</a> 的分类与可用性汇总，汇报规范化原语名称：所有特定于后端的 VLA 调用合并计入统一的 <span class="sc">vla_act</span> 原语，实现层运动宏指令归并至其对应的公开解析原语，且排除渲染、重置、备注与空操作等非操作辅助调用。百分比在各环境总操作原语调用数内部计算。</p>
+
+<p>调用分布印证了预期的非对称分解。在 LIBERO 中，<span class="kw-en">analytic primitives</span>（解析原语）占绝对主导：仅 <span class="sc">move_to</span> 一项便占全部调用的 $61.8\%$，而 <span class="sc">vla_act</span> 占 $15.8\%$。这契合桌面任务的结构特点：VLA 主要用于建立 <span class="kw-en">contact-rich</span>（接触丰富）抓取或固定装置交互，此后解析搬运、夹爪控制与释放即可完成大部分轨迹展开。RoboCasa365 的调用比例向移动 <span class="kw-en">staging</span>（预定位）与更长时程交互倾斜：<span class="sc">navigate_to</span> 与 <span class="sc">move_base</span> 合计占 $19.4\%$，<span class="sc">vla_act</span> 升至 $35.3\%$，因为厨房任务需要在更大场景内完成学习型抓取、固定装置操纵与受限放置。RoboTwin C2R 的 VLA 占比最高（$47.4\%$），反映出双臂抓取与交接类接触的高占比，但解析原语仍以略过半数的调用量承担规划臂运动、释放与最终整理。</p>
+
+<p>表&nbsp;<a href="#tab-20">20</a> 在类别层面汇总了同样证据。在全部三种 <span class="kw-en">embodiments</span>（具身本体）上，<span class="kw-en">frozen VLA</span>（冻结 VLA）均未作为单体端到端控制器运行，而是作为接触丰富原语嵌入更大的解析骨架中。具体占比随本体形态与任务族而变化，但定性分工保持稳固：解析原语处理可复现的几何与预定位，而 <span class="sc">vla_act</span> 提供难以脚本化的学习型局部交互。</p>
+
+<div class="paper-table-block" id="tab-19">
+  <div class="table-caption"><strong>表 19：</strong>各基准环境中的规范原语使用统计。每个单元格给出该环境内操作原语调用的次数及占比；短横线表示对应环境未暴露该原语。</div>
+  <div class="table-scroll"><table class="paper-table">
+    <thead><tr><th><strong>规范原语</strong></th><th><strong>类别</strong></th><th class="num"><strong>LIBERO</strong></th><th class="num"><strong>RoboTwin C2R</strong></th><th class="num"><strong>RoboCasa365</strong></th></tr></thead>
+    <tbody><tr class="rule-above"><td><span class="sc">move_to</span></td><td>解析复合</td><td class="num">$6263$ ($61.8\%$)</td><td class="num">$685$ ($40.9\%$)</td><td class="num">$3004$ ($38.7\%$)</td></tr><tr><td><span class="sc">move_pose</span></td><td>解析复合</td><td class="num">$203$ ($2.0\%$)</td><td class="num">–</td><td class="num">–</td></tr><tr><td><span class="sc">navigate_to</span></td><td>解析复合</td><td class="num">–</td><td class="num">–</td><td class="num">$701$ ($9.0\%$)</td></tr><tr><td><span class="sc">rotate_wrist</span></td><td>解析原子</td><td class="num">$44$ ($0.4\%$)</td><td class="num">$1$ ($0.1\%$)</td><td class="num">–</td></tr><tr><td><span class="sc">rotate_pitch</span></td><td>解析原子</td><td class="num">$58$ ($0.6\%$)</td><td class="num">–</td><td class="num">$66$ ($0.8\%$)</td></tr><tr><td><span class="sc">set_gripper</span></td><td>解析原子</td><td class="num">$1137$ ($11.2\%$)</td><td class="num">$71$ ($4.2\%$)</td><td class="num">$371$ ($4.8\%$)</td></tr><tr><td><span class="sc">release</span></td><td>解析原子</td><td class="num">$831$ ($8.2\%$)</td><td class="num">$124$ ($7.4\%$)</td><td class="num">$76$ ($1.0\%$)</td></tr><tr><td><span class="sc">move_base</span></td><td>解析原子</td><td class="num">–</td><td class="num">–</td><td class="num">$808$ ($10.4\%$)</td></tr><tr><td><span class="sc">vla_act</span></td><td>VLA</td><td class="num">$1598$ ($15.8\%$)</td><td class="num">$794$ ($47.4\%$)</td><td class="num">$2746$ ($35.3\%$)</td></tr><tr class="rule-above"><td><strong>总计</strong></td><td></td><td class="num">$\mathbf{10134}$ ($\mathbf{100.0\%}$)</td><td class="num">$\mathbf{1675}$ ($\mathbf{100.0\%}$)</td><td class="num">$\mathbf{7772}$ ($\mathbf{100.0\%}$)</td></tr></tbody>
+  </table></div>
+</div>
+
+<div class="paper-table-block" id="tab-20">
+  <div class="table-caption"><strong>表 20：</strong>按类别汇总的原语使用情况。<span class="kw-en">Analytic primitives</span>（解析原语）同时包含复合目标到达控制器与原子设定点指令。</div>
+  <div class="table-scroll"><table class="paper-table">
+    <thead><tr><th><strong>原语类别</strong></th><th class="num"><strong>LIBERO</strong></th><th class="num"><strong>RoboTwin C2R</strong></th><th class="num"><strong>RoboCasa365</strong></th></tr></thead>
+    <tbody><tr class="rule-above"><td><span class="kw-en">Analytic primitives</span>（解析原语）</td><td class="num">$8536$ ($84.2\%$)</td><td class="num">$881$ ($52.6\%$)</td><td class="num">$5026$ ($64.7\%$)</td></tr><tr><td>VLA 原语 <span class="sc">vla_act</span></td><td class="num">$1598$ ($15.8\%$)</td><td class="num">$794$ ($47.4\%$)</td><td class="num">$2746$ ($35.3\%$)</td></tr></tbody>
+  </table></div>
+</div>
+
+<h2 id="app-G"><span class="sec-num">G</span><span class="kw-en">Flash Mode</span>（极速模式）：生成与筛选（Flash Mode: Generation and Selection）</h2>
+
+<p id="para-7-0-1"><span class="para-lead">候选卡片生成。</span> 对于每个任务，我们从每条可用的成功智能体轨迹中编译一张卡片。编译器核验基准成功标志，并按套件、任务与种子匹配审计文件和指令轨迹；接着将指令解析为物体关系，将其与有序的获取、释放及铰接物体交互对齐，并保留原语序列、策略提示词与非空间参数。已保存的分割观测提供参考锚点；缺失锚点则依据任务关系与操作事务重建。每张候选卡片包含一份动作计划与一份锚点规范。编译逐条处理单条轨迹，候选评估则作为独立阶段进行。</p>
+
+<p id="para-7-0-2"><span class="para-lead">空间绑定与回放。</span> 在 LIBERO 后端中，水平面内距离某锚点 $0.20$&#8239;m 以内的 <span class="sc">move_to</span> 或 <span class="sc">move_pose</span> 路点可以相对于该锚点存储。对于参考路点 $\mathbf{x}^{\mathrm{ref}}_i\in\mathbb{R}^2$ 与锚点 $\mathbf{a}^{\mathrm{ref}}_{j(i)}$，回放采用：</p>
+
+<div class="eq-block" id="eq-1"><div class="eq-body">$$\Delta\mathbf{x}_i=\mathbf{x}^{\mathrm{ref}}_i-\mathbf{a}^{\mathrm{ref}}_{j(i)},
+    \qquad
+    \mathbf{x}^{\mathrm{run}}_i=\widehat{\mathbf{a}}_{j(i)}+\Delta\mathbf{x}_i,$$</div><div class="eq-num">(1)</div></div>
+
+<p>其中 $\widehat{\mathbf{a}}_{j(i)}$ 通过 VLM 在 RGB 图像中识别该锚点、再结合深度图与相机标定将其图像位置反投影得到。记录的高度与非空间参数原样保留；未绑定锚点的路点沿用原坐标。定位还可利用腕部图像进一步细化，并在可用时叠加手持物体偏移修正。执行最多允许三次抓取尝试，在未确认抓取成功时跳过依赖它的搬运步骤，若必需锚点无法定位则立即停止。单次轨迹展开内不发生场景重置。上述绑定与重试规则描述 LIBERO 实现；真机硬件流程使用对应机器人接口。</p>
+
+<p id="para-7-0-3"><span class="para-lead">适用任务。</span> <span class="kw-en">Flash Mode</span>（极速模式）假定子目标顺序固定、物体与目的地可直接定位，且失败可通过预定义检查与重试恢复。序列长度本身并不决定适用性：较长的固定例程同样可以回放，而即便很短的任务，一旦需要新的语义决策或未预见的异常恢复，仍需在线规划。</p>
+
+<p id="para-7-0-4"><span class="para-lead">最优卡片筛选（Max-card selection）。</span> 令 $\mathcal{C}_{\tau}$ 表示从任务 $\tau$ 的全部成功运行轨迹编译出的候选卡片集合，$\mathcal{S}_{\tau}$ 表示其十个种子的测试批次。记基准结果为 $Y(c,s)\in\{0,1\}$，我们按如下准则筛选：</p>
+
+<div class="eq-block" id="eq-2"><div class="eq-body">$$\widehat{p}_{\tau}(c)=\frac{1}{|\mathcal{S}_{\tau}|}
+       \sum_{s\in\mathcal{S}_{\tau}}Y(c,s),
+    \qquad
+    c^{\star}_{\tau}\in\operatorname*{arg\,max}_{c\in\mathcal{C}_{\tau}}
+       \widehat{p}_{\tau}(c).$$</div><div class="eq-num">(2)</div></div>
+
+<p>任务 $\tau$ 的所有种子均固定使用同一张卡片 $c^{\star}_{\tau}$。由于筛选与报告共用同一批种子，Flash Mode (max) 属于事后最优卡片结果而非独立留出评测，相对于全新布局可能偏乐观。在 LIBERO-Pro 全部 $80$ 个任务身份中，有 $78$ 个拥有卡片；<code>goal_swap_t0</code> 与 <code>10_swap_t9</code> 因无成功源轨迹而计为 $0/10$。汇总全部 $800$ 个回合共取得 $581$ 次成功（$72.63\%$）。编译与筛选均在离线状态、冻结 VLA 权重下完成。</p>
+
+<p id="para-7-0-5"><span class="para-lead">对比与计时协议。</span> 表&nbsp;<a href="#tab-7">7</a> 汇总了公开的 RPent Flash 对比记录，其中的 Codex 运行批次独立于表&nbsp;<a href="#tab-3">3</a>。三项成功率均基于 $800$ 个回合统计。Codex 耗时对 $80$ 个任务上十个种子的平均规划器时长再取均值，高推理模式为 $529.23$&#8239;s，无推理模式为 $344.17$&#8239;s。Flash 耗时对 $78$ 个非空源回合的工具执行时长条目取均值，为 $56.17$&#8239;s（保留公开记录中的两条零值条目，两条缺失计划无计时条目）。模型与服务启动时间均不计入。</p>
+
+<h2 id="app-H"><span class="sec-num">H</span>补充规划器结果：GPT-6 Astra（Additional Planner Results: GPT-6 Astra）</h2>
+
+<p>我们沿用第&nbsp;<a href="#sub-3-1">3.1</a> 节的实验设定，在 LIBERO-Pro 与 RoboCasa365 上采用低推理强度（low reasoning effort）的 GPT-6 Astra 作为 Codex 规划器。表&nbsp;<a href="#tab-21">21</a> 与表&nbsp;<a href="#tab-22">22</a> 报告了补充结果，并附上正文规划器结果供对照。</p>
+
+<p id="para-8-0-1"><span class="para-lead">LIBERO-Pro。</span> 表&nbsp;<a href="#tab-21">21</a> 显示，GPT-6 Astra 取得了 $92.63\%$（$741/800$）的综合成功率。</p>
+
+<div class="paper-table-block" id="tab-21">
+  <div class="table-caption"><strong>表 21：</strong>采用 GPT-6 Astra 的 LIBERO-Pro 成功率（%），沿用表&nbsp;<a href="#tab-3">3</a> 的协议与符号。加粗表示各列最优方法。</div>
+  <div class="table-scroll"><table class="paper-table">
+    <thead><tr><th>规划器</th><th class="num">Spat-T</th><th class="num">Spat-S</th><th class="num">Obj-T</th><th class="num">Obj-S</th><th class="num">Goal-T</th><th class="num">Goal-S</th><th class="num">L10-T</th><th class="num">L10-S</th><th class="num">综合</th></tr></thead>
+    <tbody><tr class="rule-above"><td>Codex (GPT-5.5)</td><td class="num">81.0</td><td class="num">69.0</td><td class="num">94.0</td><td class="num">91.0</td><td class="num">75.0</td><td class="num">66.0</td><td class="num">52.0</td><td class="num">49.0</td><td class="num">72.1</td></tr><tr><td>Claude Code (Opus-4.7)</td><td class="num">94.0</td><td class="num">80.0</td><td class="num">88.0</td><td class="num">90.0</td><td class="num">87.0</td><td class="num">87.0</td><td class="num">71.0</td><td class="num">62.0</td><td class="num">82.4</td></tr><tr><td>Codex (GPT-6 Astra)</td><td class="num"><strong>100.0</strong></td><td class="num"><strong>98.0</strong></td><td class="num"><strong>100.0</strong></td><td class="num"><strong>99.0</strong></td><td class="num"><strong>88.0</strong></td><td class="num"><strong>99.0</strong></td><td class="num"><strong>85.0</strong></td><td class="num"><strong>72.0</strong></td><td class="num"><strong>92.63</strong></td></tr></tbody>
+  </table></div>
+</div>
+
+<p id="para-8-0-2"><span class="para-lead">RoboCasa365。</span> 表&nbsp;<a href="#tab-22">22</a> 显示，GPT-6 Astra 取得了 $59.20\%$（$148/250$）的综合成功率，其中在 <span class="sc">Composite-Unseen</span> 上达到 $42.50\%$。</p>
+
+<div class="paper-table-block" id="tab-22">
+  <div class="table-caption"><strong>表 22：</strong>采用 GPT-6 Astra 的 RoboCasa365 成功率（%），沿用表&nbsp;<a href="#tab-4">4</a> 的协议。综合列对全部任务取平均。加粗表示各列最优方法。</div>
+  <div class="table-scroll"><table class="paper-table">
+    <thead><tr><th>规划器</th><th class="num">Atomic-Seen</th><th class="num">Composite-Seen</th><th class="num">Composite-Unseen</th><th class="num">综合</th></tr></thead>
+    <tbody><tr class="rule-above"><td>Codex (GPT-5.5)</td><td class="num"><strong>92.2</strong></td><td class="num"><strong>61.3</strong></td><td class="num">13.8</td><td class="num">57.2</td></tr><tr><td>Claude Code (Opus-4.7)</td><td class="num">80.0</td><td class="num">47.5</td><td class="num">15.0</td><td class="num">48.8</td></tr><tr><td>Codex (GPT-6 Astra)</td><td class="num">87.78</td><td class="num">43.75</td><td class="num"><strong>42.50</strong></td><td class="num"><strong>59.20</strong></td></tr></tbody>
+  </table></div>
+</div>
+
+        <footer class="paper-footer">
+          本页基于官方 LaTeX 源码（arXiv:2607.08448v5）直译并按 arXiv HTML 风格排版，保留原文 CC BY 4.0 许可协议。
+        </footer>
+      </article>
+    </main>
+
+    <aside class="notes-rail" aria-label="高亮与笔记">
+      <div class="notes-head">
+        <h2>笔记与高亮 (<span id="notes-count-rail">0</span>)</h2>
+        <button id="close-notes" class="btn-icon" type="button" title="收起笔记栏" aria-label="收起笔记栏">✕</button>
+      </div>
+      <div class="notes-toolbar">
+        <button id="new-page-note" class="btn-subtle" type="button">＋ 写笔记</button>
+        <button id="export-notes" class="btn-subtle" type="button" disabled>导出 MD</button>
+      </div>
+      <div id="notes-list" class="notes-list"></div>
+    </aside>
+  </div>
+
+  <div id="sel-popup" class="sel-popup" role="toolbar" aria-label="划词操作" hidden>
+    <button id="btn-highlight" type="button"><span class="hl-swatch"></span>高亮</button>
+    <button id="btn-add-note" type="button">＋ 笔记</button>
+  </div>
+
+  <dialog id="note-modal" class="modal-box" aria-labelledby="note-modal-title">
+    <form id="note-form">
+      <div class="modal-head">
+        <h3 id="note-modal-title">添加笔记</h3>
+        <button id="close-note-modal" class="btn-icon" type="button" aria-label="关闭">✕</button>
+      </div>
+      <blockquote id="note-modal-quote" class="modal-quote"></blockquote>
+      <textarea id="note-modal-input" class="modal-textarea" placeholder="写下阅读笔记或思考…（Ctrl/Cmd + Enter 保存）" maxlength="10000"></textarea>
+      <div class="modal-actions">
+        <button id="cancel-note" class="btn-subtle" type="button">取消</button>
+        <button class="btn-primary" type="submit">保存</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="img-lightbox" class="img-lightbox" aria-label="原图预览">
+    <div class="modal-head">
+      <span id="lightbox-cap">原图预览</span>
+      <button id="close-lightbox" class="btn-icon" type="button" aria-label="关闭">✕</button>
+    </div>
+    <img id="lightbox-img" alt="">
+  </dialog>
+
+  <div id="bib-popover" class="bib-popover" hidden></div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

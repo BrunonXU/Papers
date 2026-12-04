@@ -1,0 +1,27 @@
+{
+  "categories": [
+    "VLA",
+    "Harness",
+    "WAM",
+    "推理工程技巧",
+    "训练"
+  ],
+  "papers": [
+    {
+      "id": "harness-vla-2607-08448v5",
+      "arxiv_id": "2607.08448v5",
+      "arxiv_url": "https://arxiv.org/abs/2607.08448v5",
+      "title_zh": "Harness VLA：通过 Memory-Guided Agents（记忆引导智能体）将 Frozen VLAs（冻结 VLA）驾驭为可靠的 Manipulation Primitives（操作原语）",
+      "title_en": "Harness VLA: Steering Frozen VLAs into Reliable Manipulation Primitives via Memory-Guided Agents",
+      "authors": "Yixian Zhang, Huanming Zhang, Feng Gao, Xiao Li, Zhihao Liu, Yi Nie, et al. (Tsinghua / Striding AI / Purdue / CASIA / Infinigence / HKUST)",
+      "categories": [
+        "VLA",
+        "Harness"
+      ],
+      "summary": "将冻结预训练 VLA 封装为可重试的接触丰富原语 vla_act，与固定解析原语和双层记忆（Task Specific Memory / Global Memory）组合；无需微调，在 LIBERO-Pro 与 RoboCasa365 上分别提升 38.6 和 27.1 个百分点，RoboTwin C2R 达 58.4%。",
+      "translated_date": "2026-12-04",
+      "html_path": "papers/harness-vla-2607-08448v5/",
+      "pdf_path": "papers/harness-vla-2607-08448v5/HarnessVLA-2607.08448v5-ZH.pdf"
+    }
+  ]
+}

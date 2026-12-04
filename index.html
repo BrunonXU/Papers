@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Papers · 中文论文阅读库</title>
+  <link rel="stylesheet" href="assets/library.css">
+</head>
+<body>
+  <header class="lib-header">
+    <a class="lib-brand" href="./">
+      <span class="lib-badge">arXiv · ZH</span>
+      <span>Papers 中文论文库</span>
+    </a>
+    <div class="lib-header-tools">
+      <input id="search-input" class="lib-search" type="search" placeholder="搜索标题、作者、arXiv 编号或类别…" autocomplete="off" aria-label="搜索论文">
+      <button id="toggle-theme" class="lib-btn" type="button">夜间</button>
+    </div>
+  </header>
+
+  <div class="lib-shell">
+    <aside class="cat-sidebar" aria-label="论文分类">
+      <div class="cat-heading">分类浏览</div>
+      <div id="cat-list" class="cat-list"></div>
+    </aside>
+
+    <main>
+      <div class="list-bar">
+        <h1 id="list-heading">全部论文</h1>
+        <span id="list-count" class="list-count"></span>
+      </div>
+      <section id="paper-list" class="paper-list" aria-live="polite"></section>
+    </main>
+  </div>
+
+  <script defer src="assets/library.js"></script>
+</body>
+</html>
