@@ -65,6 +65,13 @@ body {
   color: var(--header-fg);
   text-decoration: none;
 }
+.brand-icon {
+  display: block;
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  flex-shrink: 0;
+}
 .lib-badge {
   background: var(--arxiv-red);
   color: #fff;

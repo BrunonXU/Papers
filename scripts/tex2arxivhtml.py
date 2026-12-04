@@ -1007,7 +1007,8 @@ def build_paper(args):
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{html.escape(args.title_zh_plain)} · Papers</title>
+  <title>{html.escape(args.title_zh_plain)} · ZA-Papers</title>
+  <link rel="icon" type="image/svg+xml" href="../../assets/logo.svg">
   <link rel="stylesheet" href="../../assets/vendor/katex/katex.min.css">
   <link rel="stylesheet" href="../../assets/reader.css">
   <script defer src="../../assets/vendor/katex/katex.min.js"></script>
@@ -1018,8 +1019,8 @@ def build_paper(args):
   <header class="arxiv-header">
     <div class="header-left">
       <a class="brand-link" href="../../">
-        <span class="brand-badge">arXiv · ZH</span>
-        <span>论文库</span>
+        <img class="brand-icon" src="../../assets/logo.svg" alt="ZA-Papers" width="26" height="26">
+        <span>ZA-Papers</span>
       </a>
       <span class="header-sep">/</span>
       <span class="header-paper-id">arXiv:{html.escape(args.arxiv_id)}</span>

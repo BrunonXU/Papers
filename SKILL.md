@@ -1,11 +1,11 @@
 ---
-name: arxiv2zh
-description: 面向任意学科（AI/具身智能、RNA/生命科学、物理、数学等）的论文无痛阅读 Skill：下载论文原版 PDF 与 LaTeX 源码，逐段直译并编译轻量中文 PDF，同时生成 arXiv 官方 HTML 风格的低负载本地/在线阅读库（章节段落跳转、划词高亮与右侧不遮挡可折叠笔记），支持首次自定义分类与一键发布 GitHub Pages，并在每篇译完推送前主动推荐分类与用户确认。
+name: za-papers
+description: ZA-Papers 全学科论文无痛阅读 Skill（适用 AI/具身智能、RNA/生命科学、物理、数学等任意领域）：拉取论文原版 PDF 与 LaTeX 源码，逐段直译并编译轻量中文 PDF，同时生成 arXiv 官方 HTML 风格的极速本地/在线阅读库（章节段落跳转、划词高亮与右侧不遮挡可折叠笔记），首次引导确认分类标准与 GitHub Pages 部署，每篇译完推送前主动推荐分类与用户确认。
 ---
 
-# 自适应无痛看论文 · HTML 中文论文库构建与发布 Skill
+# ZA-Papers · 自适应无痛中文论文阅读库 Skill
 
-**核心体验**：用户只需调用本 Skill 并发送想读的论文链接（arXiv 摘要/HTML/PDF 链接、bioRxiv/期刊链接、本地 PDF 或 LaTeX 源码），Agent 即可自动完成源码直译、轻量中文 PDF 编译与 **arXiv 官方 HTML 风格**网页部署。
+**核心体验**：只需调用 **ZA-Papers** Skill 并发送想读的论文链接（arXiv 摘要/HTML/PDF 链接、bioRxiv/期刊链接、本地 PDF 或 LaTeX 源码），Agent 即可自动完成源码直译、轻量中文 PDF 编译与 **arXiv 官方 HTML 风格**网页部署。
 
 本 Skill **完全学科无关**，不仅适用于具身智能 / 机器人 / AI，同样适用于 **RNA 生物学、计算生物、医学、化学、物理、数学、金融等任意学术领域**。
 
@@ -27,7 +27,7 @@ flowchart TD
     F --> G[根据全文内容推荐 1–2 个分类，向用户确认（push 前必问）]
     G --> H[写入 data/papers.json 更新本地论文库分类目录]
     H --> I{已开启 GitHub Pages?}
-    I -- 是 --> J[commit & push 并校验在线 HTTP 200（如有外键入口则同步登记）]
+    I -- 是 --> J[commit & push 并校验在线 HTTP 200]
     I -- 否 --> K[返回本地阅读入口与压缩中文 PDF]
     J --> L[交付在线阅读链接 + 本地轻量中文 PDF]
 ```
@@ -44,7 +44,7 @@ flowchart TD
 2. **部署方式（本地 vs 本地 + GitHub Pages）**：
    - 询问用户是**仅在本地部署** HTML 论文库，还是同时**创建或绑定一个 GitHub 仓库并开启 GitHub Pages**。
    - 提示开启 GitHub Pages 的好处：不仅本地可读，在手机、平板、任意电脑浏览器里都能直接在线阅读。
-   - 若用户要求创建新仓库或关联已有仓库（如 `https://github.com/<user>/Papers.git`），确认后完成初始化、推送并开启 GitHub Pages；若用户同时使用其他本地工作台（例如 Why&How），可按外键列表模式挂载分类入口，保持与论文库本身完全解耦。
+   - 若用户要求创建新仓库或关联已有仓库（如 `https://github.com/<user>/ZA-Papers.git`），确认后完成初始化、推送并开启 GitHub Pages。
 
 ---
 
@@ -85,5 +85,4 @@ flowchart TD
 ### 6. 发布上线与交付
 - 本地论文库即时更新完毕，可在浏览器直接打开或通过本地静态服务预览；每次改动需经真实浏览器验收（零 JS 报错、KaTeX 零报错、划词高亮与笔记栏零遮挡、无水平溢出）。
 - 若已开启 GitHub Pages，自动执行 `git add` / `git commit` / `git push` 到用户的论文库仓库，等待 GitHub Pages 构建完成后校验在线页面与轻量中文 PDF 返回 `HTTP 200`。
-- 若用户挂载了外部入口（如 Why&How 的「论文译文」外键列表），同步追加一条指向在线 GitHub Pages 的分类外键条目。
 - 最终回复中优先提供可直接打开的 **在线/本地 HTML 阅读链接**，其次提供 **轻量中文 PDF** 与本地归档路径。

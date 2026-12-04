@@ -1,4 +1,4 @@
 interface:
-  display_name: "自适应无痛看论文 · HTML 中文论文库"
-  short_description: "跨学科论文源码直译，自动生成 arXiv HTML 风格极速阅读页、划词高亮笔记与轻量中文 PDF，支持分类管理与 GitHub Pages 发布"
-  default_prompt: "用 $arxiv2zh 处理这篇论文链接：源码直译、生成 arXiv HTML 风格阅读页与轻量中文 PDF；译完 push 前先根据全文给我推荐分类并确认，再发布到论文库。"
+  display_name: "ZA-Papers · 自适应无痛中文论文阅读库"
+  short_description: "全学科论文源码直译，自动生成 arXiv HTML 风格极速阅读页、划词高亮笔记与轻量中文 PDF，支持分类管理与 GitHub Pages 发布"
+  default_prompt: "用 $za-papers 处理这篇论文链接：源码直译、生成 arXiv HTML 风格阅读页与轻量中文 PDF；译完 push 前先根据全文给我推荐分类并确认，再发布到 ZA-Papers 论文库。"
