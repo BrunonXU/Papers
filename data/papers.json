@@ -2,11 +2,29 @@
   "categories": [
     "VLA",
     "Harness",
+    "RUA",
     "WAM",
     "推理工程技巧",
     "训练"
   ],
   "papers": [
+    {
+      "id": "fast-rua-2612-06021v2",
+      "arxiv_id": "2612.06021v2",
+      "arxiv_url": "https://arxiv.org/abs/2612.06021v2",
+      "title_zh": "Fast-RUA：面向实时 Robot-Use Agent（机器人使用智能体）的 Post-Training（后训练）",
+      "title_en": "Fast-RUA: Post-Training a Real-Time Robot-Use Agent",
+      "authors": "RobotEra Team (Yanjiang Guo, Haodong Yan, Zhide Zhong, et al.)",
+      "categories": [
+        "RUA",
+        "Harness",
+        "训练"
+      ],
+      "summary": "面向开源视觉-语言模型 Qwen3.8-27B 的实时机器人使用智能体后训练流程：将空间几何卸载给持久化 Python 3D 感知运行框架，结合非思考模式精简推理 SFT（联合 VQA 防止遗忘）与 LIBERO 在线 GRPO 强化学习，将单轮延迟压至 1 秒以内、RL 算力降至 PEAR 的 1/30，在 LIBERO 达 88.76%、RoboLab-120 零样本达 50.8%、Franka 真机五项未见任务零样本总体达 70%。",
+      "translated_date": "2026-12-09",
+      "html_path": "papers/fast-rua-2612-06021v2/",
+      "pdf_path": "papers/fast-rua-2612-06021v2/FastRUA-2612.06021v2-ZH.pdf"
+    },
     {
       "id": "harness-vla-2607-08448v5",
       "arxiv_id": "2607.08448v5",

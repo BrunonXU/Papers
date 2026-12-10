@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Convert an arxiv2zh translated LaTeX paper into a fast arXiv-HTML-style web page."""
+"""Convert a ZA-Papers translated LaTeX paper into a fast arXiv-HTML-style web page."""
 from __future__ import annotations
 
 import argparse
@@ -8,6 +8,7 @@ import json
 import re
 import shutil
 import subprocess
+import tempfile
 from pathlib import Path
 from PIL import Image
 
@@ -98,13 +99,36 @@ def parse_bibtex(bib_path: Path) -> dict[str, dict[str, str]]:
     return entries
 
 
+def _decode_bib_accents(s: str) -> str:
+    replacements = {
+        r"{\'e}": "é", r"\'e": "é", r"{\'a}": "á", r"\'a": "á",
+        r"{\'i}": "í", r"{\'o}": "ó", r"{\'u}": "ú",
+        r"{\`e}": "è", r"{\`a}": "à",
+        r"{\~n}": "ñ", r"\~n": "ñ", r"{\~a}": "ã",
+        r"{\"u}": "ü", r"{\"o}": "ö", r"{\"a}": "ä",
+        r"{\c{c}}": "ç", r"{\v{s}}": "š", r"{\v{c}}": "č",
+        r"\%": "%", r"\&": "&", r"\_": "_",
+    }
+    for k, v in replacements.items():
+        s = s.replace(k, v)
+    return s
+
+
 def clean_bib_text(s: str) -> str:
-    s = s.replace("{", "").replace("}", "")
-    s = s.replace("\\&", "&").replace("\\_", "_").replace("~", " ")
-    s = s.replace("---", "—").replace("--", "–")
-    s = re.sub(r"\\textit\s*([^\s]+)", r"\1", s)
-    s = re.sub(r"\\emph\s*([^\s]+)", r"\1", s)
-    return html.escape(s)
+    # Preserve $...$ math spans intact for KaTeX while stripping BibTeX casing braces outside math
+    parts = re.split(r"(\$[^$]+\$)", s)
+    cleaned: list[str] = []
+    for part in parts:
+        if len(part) >= 2 and part.startswith("$") and part.endswith("$"):
+            cleaned.append(html.escape(part, quote=False))
+        else:
+            p = _decode_bib_accents(part)
+            p = p.replace("{", "").replace("}", "").replace("~", " ")
+            p = p.replace("---", "—").replace("--", "–")
+            p = re.sub(r"\\textit\s*([^\s]+)", r"\1", p)
+            p = re.sub(r"\\emph\s*([^\s]+)", r"\1", p)
+            cleaned.append(html.escape(p))
+    return "".join(cleaned)
 
 
 def format_authors_bib(author: str) -> str:
@@ -113,12 +137,18 @@ def format_authors_bib(author: str) -> str:
     parts = [p.strip() for p in re.split(r"\s+and\s+", author) if p.strip()]
     formatted = []
     for p in parts:
-        p = p.replace("{", "").replace("}", "")
+        p = _decode_bib_accents(p).replace("{", "").replace("}", "")
+        if p.lower() == "others":
+            formatted.append("et al.")
+            continue
         if "," in p:
             last, first = [x.strip() for x in p.split(",", 1)]
             formatted.append(f"{first} {last}")
         else:
             formatted.append(p)
+    if formatted and formatted[-1] == "et al.":
+        head = formatted[:-1][:6]
+        return html.escape(", ".join(head) + ", et al.")
     if len(formatted) > 8:
         return html.escape(", ".join(formatted[:6]) + ", et al.")
     if len(formatted) > 1:
@@ -129,16 +159,28 @@ def format_authors_bib(author: str) -> str:
 def format_bib_entry(fields: dict[str, str]) -> str:
     parts = []
     if fields.get("author"):
-        parts.append(format_authors_bib(fields["author"]) + ".")
+        auth = format_authors_bib(fields["author"])
+        parts.append(auth if auth.endswith(".") else auth + ".")
     if fields.get("title"):
         parts.append(f"<strong>{clean_bib_text(fields['title'])}.</strong>")
-    venue = fields.get("booktitle") or fields.get("journal") or fields.get("howpublished") or ""
+    venue = (
+        fields.get("booktitle")
+        or fields.get("journal")
+        or fields.get("howpublished")
+        or fields.get("institution")
+        or ""
+    )
     if venue:
         parts.append(f"<em>{clean_bib_text(venue)}</em>,")
     elif fields.get("eprint"):
         parts.append(f"<em>arXiv:{html.escape(fields['eprint'])}</em>,")
+    if fields.get("note") and venue != fields.get("note"):
+        parts.append(f"{clean_bib_text(fields['note'])},")
     if fields.get("year"):
         parts.append(html.escape(fields["year"]) + ".")
+    if fields.get("url"):
+        u = fields["url"].strip()
+        parts.append(f'<a style="white-space:nowrap" href="{html.escape(u, quote=True)}" target="_blank" rel="noopener noreferrer">链接&nbsp;↗</a>')
     return " ".join(parts)
 
 
@@ -160,14 +202,32 @@ class AssetManager:
         slug = re.sub(r"[^A-Za-z0-9_-]+", "_", rel_path.rsplit(".", 1)[0]).strip("_")
         out_name = f"{slug}.webp"
         dst = self.assets_out / out_name
-        if not dst.exists():
-            with Image.open(src) as im:
-                if im.mode not in ("RGB", "RGBA"):
-                    im = im.convert("RGBA" if "A" in im.getbands() else "RGB")
-                if im.width > max_width:
-                    new_h = max(1, int(im.height * (max_width / im.width)))
-                    im = im.resize((max_width, new_h), Image.LANCZOS)
-                im.save(dst, format="WEBP", quality=quality, method=5)
+        if not dst.exists() or src.stat().st_mtime > dst.stat().st_mtime:
+            if src.suffix.lower() == ".pdf":
+                with tempfile.TemporaryDirectory() as td:
+                    prefix = Path(td) / "page"
+                    subprocess.run(
+                        [
+                            "pdftoppm", "-png",
+                            "-scale-to", str(max_width),
+                            "-singlefile",
+                            str(src), str(prefix),
+                        ],
+                        check=True,
+                    )
+                    png_path = Path(f"{prefix}.png")
+                    with Image.open(png_path) as im:
+                        if im.mode not in ("RGB", "RGBA"):
+                            im = im.convert("RGBA" if "A" in im.getbands() else "RGB")
+                        im.save(dst, format="WEBP", quality=quality, method=5)
+            else:
+                with Image.open(src) as im:
+                    if im.mode not in ("RGB", "RGBA"):
+                        im = im.convert("RGBA" if "A" in im.getbands() else "RGB")
+                    if im.width > max_width:
+                        new_h = max(1, int(im.height * (max_width / im.width)))
+                        im = im.resize((max_width, new_h), Image.LANCZOS)
+                    im.save(dst, format="WEBP", quality=quality, method=5)
         rel_out = f"assets/{out_name}"
         self.cache[key] = rel_out
         return rel_out
@@ -188,6 +248,7 @@ class TexToArxivHTML:
         self.cite_index: dict[str, int] = {}
         self.sec_num = 0
         self.subsec_num = 0
+        self.unnum_sec = 0
         self.para_num = 0
         self.in_appendix = False
         self.fig_num = 0
@@ -295,7 +356,7 @@ class TexToArxivHTML:
                     cmd = cm.group(1)
                     j = i + len(cm.group(0))
                     # Commands taking 0 args
-                    if cmd in ("noindent", "centering", "small", "footnotesize", "scriptsize",
+                    if cmd in ("noindent", "centering", "raggedright", "small", "footnotesize", "scriptsize",
                                "normalsize", "large", "Large", "LARGE", "par", "hfill",
                                "quad", "qquad", "enspace", "selectfont", "sffamily", "bfseries"):
                         if cmd in ("quad", "enspace"):
@@ -375,6 +436,34 @@ class TexToArxivHTML:
                         out.append(f"<code>{self.inline_to_html(arg)}</code>")
                         i = j2
                         continue
+                    if cmd == "textsuperscript" and j_ws < n and s[j_ws] == "{":
+                        arg, j2 = read_group(s, j_ws)
+                        out.append(f"<sup>{self.inline_to_html(arg)}</sup>")
+                        i = j2
+                        continue
+                    if cmd == "shortstack" and j_ws < n and s[j_ws] == "{":
+                        arg, j2 = read_group(s, j_ws)
+                        out.append(self.inline_to_html(arg))
+                        i = j2
+                        continue
+                    if cmd == "hypertarget" and j_ws < n and s[j_ws] == "{":
+                        tid, j2 = read_group(s, j_ws)
+                        lbl, j3 = read_group(s, skip_ws(s, j2))
+                        out.append(f'<span id="{html.escape(tid.strip(), quote=True)}">{self.inline_to_html(lbl)}</span>')
+                        i = j3
+                        continue
+                    if cmd == "hyperlink" and j_ws < n and s[j_ws] == "{":
+                        tid, j2 = read_group(s, j_ws)
+                        lbl, j3 = read_group(s, skip_ws(s, j2))
+                        out.append(f'<a href="#{html.escape(tid.strip(), quote=True)}">{self.inline_to_html(lbl)}</a>')
+                        i = j3
+                        continue
+                    if cmd == "textcolor" and j_ws < n and s[j_ws] == "{":
+                        _, j2 = read_group(s, j_ws)
+                        txt, j3 = read_group(s, skip_ws(s, j2))
+                        out.append(self.inline_to_html(txt))
+                        i = j3
+                        continue
                     if cmd == "uline" and j_ws < n and s[j_ws] == "{":
                         arg, j2 = read_group(s, j_ws)
                         out.append(f'<span class="kw-en">{self.inline_to_html(arg)}</span>')
@@ -399,9 +488,9 @@ class TexToArxivHTML:
                         _, j2 = read_group(s, j_ws)
                         i = j2
                         continue
-                    if cmd in ("vspace", "hspace", "color", "setlength", "renewcommand") and j_ws < n and s[j_ws] == "{":
+                    if cmd in ("vspace", "hspace", "color", "linespread", "setlength", "renewcommand", "markboth") and j_ws < n and s[j_ws] == "{":
                         _, j2 = read_group(s, j_ws)
-                        if cmd in ("setlength", "renewcommand") and skip_ws(s, j2) < n and s[skip_ws(s, j2)] == "{":
+                        if cmd in ("setlength", "renewcommand", "markboth") and skip_ws(s, j2) < n and s[skip_ws(s, j2)] == "{":
                             _, j2 = read_group(s, skip_ws(s, j2))
                         i = j2
                         continue
@@ -711,7 +800,7 @@ class TexToArxivHTML:
             f'</div>'
         )
 
-    def render_itemize(self, body: str) -> str:
+    def render_list(self, body: str, ordered: bool = False) -> str:
         # strip optional [leftmargin=...] at start
         body = body.strip()
         if body.startswith("["):
@@ -719,7 +808,8 @@ class TexToArxivHTML:
             body = body[pos:]
         items = re.split(r"\\item\b", body)
         lis = [f"<li>{self.inline_to_html(it.strip())}</li>" for it in items if it.strip()]
-        return "<ul>\n" + "\n".join(lis) + "\n</ul>"
+        tag = "ol" if ordered else "ul"
+        return f"<{tag}>\n" + "\n".join(lis) + f"\n</{tag}>"
 
     def parse_body(self, body: str) -> str:
         # Tokenize top-level environments and sectioning commands
@@ -738,8 +828,9 @@ class TexToArxivHTML:
                 c = chunk.strip()
                 if not c:
                     continue
-                # Strip pure layout directives
-                if re.fullmatch(r"(\\(?:clearpage|newpage|thispagestyle\{[^}]*\}|maketitle|noindent|vspace\{[^}]*\}|bibliographystyle\{[^}]*\}|bibliography\{[^}]*\}|renewcommand\{[^}]*\}(?:\[\d+\])?\{[^}]*\}|label\{[^}]*\}|begin\{minipage\}\{[^}]*\}|end\{minipage\})\s*)+", c):
+                # Strip pure layout directives (including stray braces around bibliography formatting)
+                c_test = c.strip("{} \t\n\r")
+                if not c_test or re.fullmatch(r"(\\(?:clearpage|newpage|thispagestyle\{[^}]*\}|maketitle|noindent|raggedright|small|footnotesize|selectfont|linespread\{[^}]*\}|vspace\{[^}]*\}|bibliographystyle\{[^}]*\}|bibliography\{[^}]*\}|setlength\{[^}]*\}\{[^}]*\}|renewcommand\{[^}]*\}(?:\[\d+\])?\{[^}]*\}|markboth\{[^}]*\}\{[^}]*\}|label\{[^}]*\}|begin\{minipage\}\{[^}]*\}|end\{minipage\})\s*)+", c_test):
                     continue
                 # Strip stray minipage wrappers around blocks
                 c = re.sub(r"\\noindent\\begin\{minipage\}\{\\linewidth\}|\\end\{minipage\}", "", c).strip()
@@ -757,7 +848,7 @@ class TexToArxivHTML:
                     self.para_num += 1
                     pid = f"para-{self.sec_num}-{self.subsec_num}-{self.para_num}"
                     ptitle_html = self.inline_to_html(ptitle)
-                    ptitle_plain = self.strip_tags(ptitle_html).rstrip("。.")
+                    ptitle_plain = self.strip_tags(ptitle_html).rstrip("。.:：")
                     # Add meaningful paragraph anchors to left TOC (level 3)
                     if len(ptitle_plain) <= 52:
                         self.toc.append({"id": pid, "level": 3, "title": ptitle_plain})
@@ -765,8 +856,8 @@ class TexToArxivHTML:
                 else:
                     blocks.append(f"<p>{self.inline_to_html(c)}</p>")
 
-        env_pat = re.compile(r"\\begin\{(abstract|figure\*?|table\*?|lstlisting|equation|itemize)\}")
-        cmd_pat = re.compile(r"\\(appendix|section|subsection|subsubsection|bibliography|clearpage|newpage|maketitle|thispagestyle)\b")
+        env_pat = re.compile(r"\\begin\{(abstract|figure\*?|table\*?|lstlisting|equation|itemize|enumerate)\}")
+        cmd_pat = re.compile(r"\\(appendix|section\*?|subsection\*?|subsubsection\*?|markboth|bibliography|clearpage|newpage|maketitle|thispagestyle)(?![A-Za-z])")
 
         while i < n:
             # Check for environment start at i
@@ -801,7 +892,9 @@ class TexToArxivHTML:
                         elif env == "equation":
                             blocks.append(self.render_equation(inner))
                         elif env == "itemize":
-                            blocks.append(self.render_itemize(inner))
+                            blocks.append(self.render_list(inner, ordered=False))
+                        elif env == "enumerate":
+                            blocks.append(self.render_list(inner, ordered=True))
                         i = end_pos + len(end_tag)
                         continue
 
@@ -824,14 +917,20 @@ class TexToArxivHTML:
                     if cmd == "thispagestyle":
                         _, i = read_group(body, skip_ws(body, j))
                         continue
+                    if cmd == "markboth":
+                        _, j2 = read_group(body, skip_ws(body, j))
+                        _, i = read_group(body, skip_ws(body, j2))
+                        continue
                     if cmd == "bibliography":
                         flush_para()
                         _, i = read_group(body, skip_ws(body, j))
                         blocks.append("@@BIBLIOGRAPHY@@")
                         self.toc.append({"id": "sec-references", "level": 1, "title": "参考文献"})
                         continue
-                    if cmd in ("section", "subsection", "subsubsection"):
+                    if cmd in ("section", "section*", "subsection", "subsection*", "subsubsection", "subsubsection*"):
                         flush_para()
+                        starred = cmd.endswith("*")
+                        base_cmd = cmd.rstrip("*")
                         j_ws = skip_ws(body, j)
                         short_opt = None
                         if j_ws < n and body[j_ws] == "[":
@@ -844,39 +943,65 @@ class TexToArxivHTML:
                         if body.startswith(r"\label{", j_after):
                             lbl, j = read_group(body, j_after + 6)
                             lbl = lbl.strip()
-                        title_html = self.inline_to_html(title_raw)
+                        # Check if title_raw starts with \hypertarget{id}{...}
+                        ht_anchor = None
+                        hm = re.match(r"\\hypertarget\{([^}]+)\}\s*\{", title_raw.strip())
+                        if hm:
+                            ht_anchor = hm.group(1).strip()
+                            inner_t, _ = read_group(title_raw.strip(), hm.end() - 1)
+                            title_html = self.inline_to_html(inner_t)
+                        else:
+                            title_html = self.inline_to_html(title_raw)
                         toc_label = self.strip_tags(self.inline_to_html(short_opt)) if short_opt else self.strip_tags(title_html)
                         # Remove English parenthetical from TOC label for crisp readability
                         toc_label_clean = re.sub(r"（[A-Za-z0-9:,\-\s]+）$", "", toc_label).strip() or toc_label
-                        if cmd == "section":
-                            self.sec_num += 1
-                            self.subsec_num = 0
-                            self.para_num = 0
-                            if self.in_appendix:
-                                letter = chr(ord("A") + self.sec_num - 1)
-                                num_str = letter
-                                anchor = f"app-{letter}"
-                                toc_title = f"附录 {letter} · {toc_label_clean}"
+                        if base_cmd == "section":
+                            if starred:
+                                self.unnum_sec += 1
+                                anchor = ht_anchor or f"sec-unnum-{self.unnum_sec}"
+                                if lbl:
+                                    self.labels[lbl] = (anchor, "")
+                                self.toc.append({"id": anchor, "level": 1, "title": toc_label_clean})
+                                blocks.append(f'<h2 id="{anchor}">{title_html}</h2>')
                             else:
-                                num_str = str(self.sec_num)
-                                anchor = f"sec-{self.sec_num}"
-                                toc_title = f"{num_str}. {toc_label_clean}"
-                            if lbl:
-                                self.labels[lbl] = (anchor, num_str)
-                            self.toc.append({"id": anchor, "level": 1, "title": toc_title})
-                            blocks.append(f'<h2 id="{anchor}"><span class="sec-num">{num_str}</span>{title_html}</h2>')
-                        elif cmd == "subsection":
-                            self.subsec_num += 1
-                            self.para_num = 0
-                            prefix = chr(ord("A") + self.sec_num - 1) if self.in_appendix else str(self.sec_num)
-                            num_str = f"{prefix}.{self.subsec_num}"
-                            anchor = f"sub-{prefix}-{self.subsec_num}"
-                            if lbl:
-                                self.labels[lbl] = (anchor, num_str)
-                            self.toc.append({"id": anchor, "level": 2, "title": f"{num_str} {toc_label_clean}"})
-                            blocks.append(f'<h3 id="{anchor}"><span class="sec-num">{num_str}</span>{title_html}</h3>')
+                                self.sec_num += 1
+                                self.subsec_num = 0
+                                self.para_num = 0
+                                if self.in_appendix:
+                                    letter = chr(ord("A") + self.sec_num - 1)
+                                    num_str = letter
+                                    anchor = f"app-{letter}"
+                                    toc_title = f"附录 {letter} · {toc_label_clean}"
+                                else:
+                                    num_str = str(self.sec_num)
+                                    anchor = f"sec-{self.sec_num}"
+                                    toc_title = f"{num_str}. {toc_label_clean}"
+                                if lbl:
+                                    self.labels[lbl] = (anchor, num_str)
+                                self.toc.append({"id": anchor, "level": 1, "title": toc_title})
+                                blocks.append(f'<h2 id="{anchor}"><span class="sec-num">{num_str}</span>{title_html}</h2>')
+                        elif base_cmd == "subsection":
+                            if starred:
+                                self.unnum_sec += 1
+                                anchor = ht_anchor or f"sub-unnum-{self.unnum_sec}"
+                                if lbl:
+                                    self.labels[lbl] = (anchor, "")
+                                # Include substantive starred subsections (e.g., Limitations) in TOC, skip short contributor role headings under Contributions
+                                if not any(t.get("id") == "contributions" for t in self.toc):
+                                    self.toc.append({"id": anchor, "level": 2, "title": toc_label_clean})
+                                blocks.append(f'<h3 id="{anchor}">{title_html}</h3>')
+                            else:
+                                self.subsec_num += 1
+                                self.para_num = 0
+                                prefix = chr(ord("A") + self.sec_num - 1) if self.in_appendix else str(self.sec_num)
+                                num_str = f"{prefix}.{self.subsec_num}"
+                                anchor = f"sub-{prefix}-{self.subsec_num}"
+                                if lbl:
+                                    self.labels[lbl] = (anchor, num_str)
+                                self.toc.append({"id": anchor, "level": 2, "title": f"{num_str} {toc_label_clean}"})
+                                blocks.append(f'<h3 id="{anchor}"><span class="sec-num">{num_str}</span>{title_html}</h3>')
                         else:
-                            anchor = f"subsub-{self.sec_num}-{self.subsec_num}-{len(blocks)}"
+                            anchor = ht_anchor or f"subsub-{self.sec_num}-{self.subsec_num}-{len(blocks)}"
                             if lbl:
                                 self.labels[lbl] = (anchor, "")
                             blocks.append(f'<h4 id="{anchor}">{title_html}</h4>')
@@ -1002,6 +1127,7 @@ def build_paper(args):
         if pdf_filename else ""
     )
 
+    footer_license_suffix = "协议" if args.license_label.endswith("许可") else " 许可协议"
     page_html = f"""<!doctype html>
 <html lang="zh-CN" data-theme="light">
 <head>
@@ -1067,14 +1193,14 @@ def build_paper(args):
             <span>版本：<a href="{html.escape(args.arxiv_url)}" target="_blank" rel="noopener noreferrer">arXiv:{html.escape(args.arxiv_id)}</a>（{html.escape(args.arxiv_date)}）</span>
             {f'<span>项目主页：<a href="{html.escape(args.website)}" target="_blank" rel="noopener noreferrer">{html.escape(args.website)}</a></span>' if args.website else ''}
             {f'<span>代码：<a href="{html.escape(args.code_url)}" target="_blank" rel="noopener noreferrer">{html.escape(args.code_url)}</a></span>' if args.code_url else ''}
-            <span>许可：<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a></span>
+            <span>许可：<a href="{html.escape(args.license_url, quote=True)}" target="_blank" rel="noopener noreferrer">{html.escape(args.license_label)}</a></span>
           </div>
         </header>
 
         {article_html}
 
         <footer class="paper-footer">
-          本页基于官方 LaTeX 源码（arXiv:{html.escape(args.arxiv_id)}）直译并按 arXiv HTML 风格排版，保留原文 CC BY 4.0 许可协议。
+          本页基于官方 LaTeX 源码（arXiv:{html.escape(args.arxiv_id)}）直译并按 arXiv HTML 风格排版，保留原文 <a href="{html.escape(args.license_url, quote=True)}" target="_blank" rel="noopener noreferrer">{html.escape(args.license_label)}</a>{footer_license_suffix}。
         </footer>
       </article>
     </main>
@@ -1149,6 +1275,9 @@ def build_paper(args):
         "html_path": f"papers/{args.slug}/",
         "pdf_path": f"papers/{args.slug}/{pdf_filename}" if pdf_filename else "",
     }
+    for c in cats:
+        if c not in manifest.setdefault("categories", []):
+            manifest["categories"].append(c)
     manifest["papers"] = [p for p in manifest["papers"] if p["id"] != args.slug]
     manifest["papers"].insert(0, entry)
     manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
@@ -1178,6 +1307,8 @@ def main():
     p.add_argument("--website", default="")
     p.add_argument("--code-url", default="")
     p.add_argument("--pdf", default="")
+    p.add_argument("--license-label", default="CC BY 4.0")
+    p.add_argument("--license-url", default="https://creativecommons.org/licenses/by/4.0/")
     build_paper(p.parse_args())
 
 
