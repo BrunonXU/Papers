@@ -232,6 +232,15 @@ class AssetManager:
         self.cache[key] = rel_out
         return rel_out
 
+    def image(self, path: str, width: int, alt: str, attrs: str, quality: int = 84) -> str:
+        """Reserve image space before lazy loading to keep text anchors in place."""
+        src = self.convert(path, max_width=width, quality=quality)
+        dimensions = ""
+        if (self.work_dir / path).is_file():
+            with Image.open(self.assets_out / Path(src).name) as im:
+                dimensions = f' width="{im.width}" height="{im.height}"'
+        return f'<img src="{html.escape(src)}" alt="{html.escape(alt)}" {attrs}{dimensions}>'
+
 
 # ── Converter ───────────────────────────────────────────────────────────
 class TexToArxivHTML:
@@ -250,6 +259,7 @@ class TexToArxivHTML:
         self.subsec_num = 0
         self.unnum_sec = 0
         self.para_num = 0
+        self.paragraph_ids: set[str] = set()
         self.in_appendix = False
         self.fig_num = 0
         self.tab_num = 0
@@ -363,6 +373,8 @@ class TexToArxivHTML:
                             out.append("&ensp;")
                         elif cmd == "qquad":
                             out.append("&emsp;")
+                        elif cmd == "par":
+                            out.append('<span class="soft-break" aria-hidden="true"></span>')
                         i = j
                         continue
                     if cmd == "newline":
@@ -536,6 +548,10 @@ class TexToArxivHTML:
         self.fig_num += 1
         fnum = self.fig_num
         anchor = f"fig-{fnum}"
+        # A frontispiece belongs in the outline. A figure inside a chapter
+        # must not start a new section and steal that chapter's subsections.
+        if fnum == 1 and all(item.get("id") == "sec-abstract" for item in self.toc):
+            self.toc.append({"id": anchor, "level": 1, "title": "图 1"})
         lm = re.search(r"\\label\{([^}]+)\}", body)
         if lm:
             self.labels[lm.group(1).strip()] = (anchor, str(fnum))
@@ -559,13 +575,13 @@ class TexToArxivHTML:
                 im = re.search(r"\\includegraphics(?:\[[^\]]*\])?\{([^}]+)\}", sf)
                 if not im:
                     continue
-                webp = self.assets.convert(im.group(1).strip(), max_width=900)
+                image = self.assets.image(im.group(1).strip(), 900, f"图 {fnum}", load_attr)
                 subcap = ""
                 scm = re.search(r"\\caption\s*\{", sf)
                 if scm:
                     sc_raw, _ = read_group(sf, scm.end() - 1)
                     subcap = f'<div class="fig-subcap">{self.inline_to_html(sc_raw)}</div>'
-                cells.append(f'<div><img src="{webp}" alt="图 {fnum}" {load_attr}>{subcap}</div>')
+                cells.append(f'<div>{image}{subcap}</div>')
             content_parts.append(f'<div class="fig-grid cols-{cols}">{"".join(cells)}</div>')
         else:
             # Case 2: tabular image grid (e.g. Fig 3 with headers or Fig 10 2x2)
@@ -584,8 +600,9 @@ class TexToArxivHTML:
                         im = re.search(r"\\includegraphics(?:\[[^\]]*\])?\{([^}]+)\}", ic)
                         if not im:
                             continue
-                        webp = self.assets.convert(im.group(1).strip(), max_width=640)
-                        cells.append(f'<div><div class="fig-cell-head">{self.inline_to_html(hd)}</div><img src="{webp}" alt="{self.strip_tags(self.inline_to_html(hd))}" {load_attr}></div>')
+                        label = self.inline_to_html(hd)
+                        image = self.assets.image(im.group(1).strip(), 640, self.strip_tags(label), load_attr)
+                        cells.append(f'<div><div class="fig-cell-head">{label}</div>{image}</div>')
                     content_parts.append(f'<div class="fig-grid cols-{ncols}">{"".join(cells)}</div>')
                 else:
                     for row in rows:
@@ -595,8 +612,8 @@ class TexToArxivHTML:
                         cells = []
                         mw = 900 if ncols <= 2 else 640
                         for ip in imgs:
-                            webp = self.assets.convert(ip.strip(), max_width=mw)
-                            cells.append(f'<div><img src="{webp}" alt="图 {fnum}" {load_attr}></div>')
+                            image = self.assets.image(ip.strip(), mw, f"图 {fnum}", load_attr)
+                            cells.append(f'<div>{image}</div>')
                         content_parts.append(f'<div class="fig-grid cols-{len(imgs)}">{"".join(cells)}</div>')
             else:
                 # Case 3: direct image rows separated by \vspace or \makebox row labels
@@ -609,11 +626,11 @@ class TexToArxivHTML:
                     k = len(pending_imgs)
                     cls = f"cols-{k}" if k in (2, 3, 6) else ("cols-3" if k > 3 else "")
                     mw = 1600 if k == 1 else (720 if k <= 3 else 520)
+                    images = [self.assets.image(p, mw, f"图 {fnum}", load_attr) for p in pending_imgs]
                     if k == 1:
-                        webp = self.assets.convert(pending_imgs[0], max_width=mw)
-                        content_parts.append(f'<img src="{webp}" alt="图 {fnum}" {load_attr}>')
+                        content_parts.append(images[0])
                     else:
-                        cells = [f'<div><img src="{self.assets.convert(p, max_width=mw)}" alt="图 {fnum}" {load_attr}></div>' for p in pending_imgs]
+                        cells = [f'<div>{image}</div>' for image in images]
                         content_parts.append(f'<div class="fig-grid {cls}">{"".join(cells)}</div>')
                     pending_imgs.clear()
 
@@ -846,7 +863,14 @@ class TexToArxivHTML:
                     if lm:
                         rest = rest[lm.end() :]
                     self.para_num += 1
-                    pid = f"para-{self.sec_num}-{self.subsec_num}-{self.para_num}"
+                    # Appendix numbering restarts. Preserve the first link for old bookmarks.
+                    base_id = f"para-{self.sec_num}-{self.subsec_num}-{self.para_num}"
+                    pid = base_id
+                    suffix = 1
+                    while pid in self.paragraph_ids:
+                        suffix += 1
+                        pid = f"{base_id}-{suffix}"
+                    self.paragraph_ids.add(pid)
                     ptitle_html = self.inline_to_html(ptitle)
                     ptitle_plain = self.strip_tags(ptitle_html).rstrip("。.:：")
                     # Add meaningful paragraph anchors to left TOC (level 3)
@@ -955,6 +979,10 @@ class TexToArxivHTML:
                         toc_label = self.strip_tags(self.inline_to_html(short_opt)) if short_opt else self.strip_tags(title_html)
                         # Remove English parenthetical from TOC label for crisp readability
                         toc_label_clean = re.sub(r"（[A-Za-z0-9:,\-\s]+）$", "", toc_label).strip() or toc_label
+                        if base_cmd in ("section", "subsection"):
+                            title_html = re.sub(
+                                r"(（[A-Za-z][^（）<>]+）)$", r'<span class="en-title">\1</span>', title_html
+                            )
                         if base_cmd == "section":
                             if starred:
                                 self.unnum_sec += 1
@@ -1077,6 +1105,143 @@ def load_all_bibtex(work_dir: Path, tex_source: str) -> dict[str, dict[str, str]
     return entries
 
 
+def render_reader(*, slug: str, title: str, arxiv_url: str, pdf_filename: str,
+                  toc: list[dict], article: str) -> str:
+    """Wrap the article verbatim so layout changes leave stored quote anchors intact."""
+    toc_rows = ['<li><a class="toc-link toc-level-1" href="#title">标题与作者</a></li>']
+    jumps = ""
+    if 'id="fig-1"' in article:
+        jumps += '<a href="#fig-1" class="hdr-link jump">图 1</a>'
+    for item in toc:
+        if "divider" in item:
+            toc_rows.append(f'<li class="toc-divider">{html.escape(item["divider"])}</li>')
+            continue
+        anchor = html.escape(item["id"])
+        label = html.escape(item["title"])
+        toc_rows.append(f'<li><a class="toc-link toc-level-{item["level"]}" href="#{anchor}">{label}</a></li>')
+        if anchor == "sec-1":
+            jump_label = "引言" if label == "1. 引言" else "第 1 节"
+            jumps += f'<a href="#sec-1" class="hdr-link jump">{jump_label}</a>'
+
+    sources = '<div class="sources">'
+    if pdf_filename:
+        sources += f'<a href="{html.escape(pdf_filename)}" target="_blank" rel="noopener noreferrer" data-icon="file">中文 PDF</a>'
+    sources += f'<a href="{html.escape(arxiv_url)}" target="_blank" rel="noopener noreferrer" data-icon="external">arXiv</a></div>'
+
+    return f"""<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{html.escape(title)} · ZA-Papers</title>
+  <link rel="icon" type="image/svg+xml" href="../../assets/logo.svg">
+  <link rel="stylesheet" href="../../assets/vendor/katex/katex.min.css">
+  <link rel="stylesheet" href="../../assets/reader.css">
+  <link rel="stylesheet" href="../../assets/reading.css">
+  <script defer src="../../assets/vendor/katex/katex.min.js"></script>
+  <script defer src="../../assets/vendor/katex/auto-render.min.js"></script>
+  <script defer src="../../assets/reading.js"></script>
+</head>
+<body data-paper-id="{html.escape(slug)}" data-toc="collapsed" data-notes="closed">
+  <header class="arxiv-header">
+    <div class="header-left">
+      <a class="brand-link" href="../../" title="ZA-Papers 论文库">
+        <img class="brand-icon" src="../../assets/logo.svg" width="26" height="26" alt=""><span>ZA-Papers</span>
+      </a>
+      <span class="bar"></span>
+      <button id="toggle-toc" class="hdr-btn" data-icon="toc" aria-pressed="false" aria-controls="toc-list" title="目录">目录</button>
+      {jumps}
+    </div>
+    <div class="header-right">
+      <button id="settings-toggle" class="hdr-btn" title="阅读设置" aria-label="阅读设置" aria-expanded="false" aria-controls="settings">Aa</button>
+      <button id="toggle-theme" class="hdr-btn" data-icon="moon" aria-label="夜间" title="夜间"></button>
+      <span class="bar"></span>
+      <button id="toggle-marks" data-icon="marker" class="hdr-btn" aria-pressed="true" aria-label="高亮和旁注" title="隐藏高亮和旁注"></button>
+      <button id="toggle-notes" data-icon="notes" class="hdr-btn" aria-pressed="false">笔记 <span id="notes-count-hdr">0</span></button>
+    </div>
+    <div id="progress"></div>
+    <section id="settings" aria-label="阅读设置" hidden>
+      <div class="settings-title"><b>阅读设置</b><button id="reset-settings">恢复默认</button></div>
+      <div class="setting"><label>字号</label><div class="choices" role="group" aria-label="字号">
+        <button data-font="sm">小</button><button data-font="md">中</button><button data-font="lg">大</button></div></div>
+      <div class="setting"><label for="leading">行高</label><input type="range" id="leading" min="1.5" max="2.2" step="0.05"><output for="leading" id="lh"></output></div>
+      <div class="setting"><label for="measure">行宽</label><input type="range" id="measure" min="30" max="42" step="1"><output for="measure" id="em"></output></div>
+      <div class="setting"><label for="spacing">段距</label><input type="range" id="spacing" min="0.5" max="2" step="0.05"><output for="spacing" id="gap"></output></div>
+      <div id="metrics"></div>
+      {sources}
+    </section>
+  </header>
+
+  <div class="reader-shell">
+    <aside class="toc-rail" aria-label="论文章节目录">
+      <div class="toc-header"><span>论文目录</span>
+        <button class="tool" type="button" id="close-toc" title="收起目录" aria-label="收起目录" data-icon="left"></button>
+      </div>
+      <ul id="toc-list" class="toc-list">
+        {"".join(toc_rows)}
+      </ul>
+      {sources}
+    </aside>
+
+    <main class="paper-main">
+      <article id="paper-content" class="paper-article">
+{article}
+      </article>
+    </main>
+
+    <nav id="chapters" aria-label="快速跳转章节"></nav>
+    <div id="margins" aria-label="随文旁注"></div>
+    <aside class="notes-rail" aria-label="高亮与笔记">
+      <div class="notes-head">
+        <h2>阅读笔记</h2>
+        <button class="tool" id="new-page-note" title="写整篇笔记" aria-label="写整篇笔记" data-icon="new"></button>
+        <button class="tool" id="export-notes" title="导出 Markdown" aria-label="导出 Markdown" data-icon="download"></button>
+        <button class="tool" id="close-notes" title="收起笔记" aria-label="收起笔记" data-icon="right"></button>
+      </div>
+      <div id="note-controls">
+        <div class="tabs" role="group" aria-label="筛选笔记">
+          <button data-filter="all">全部</button><button data-filter="notes">笔记</button><button data-filter="marks">高亮</button>
+          <button id="search-toggle" class="tool" aria-label="搜索笔记" title="搜索笔记" data-icon="search"></button>
+        </div>
+        <input id="search" type="search" placeholder="搜索原文摘录或笔记" aria-label="搜索原文摘录或笔记" hidden>
+      </div>
+      <form id="note-form" hidden>
+        <div class="draft-heading"><h3 id="editor-title">写笔记</h3><button id="draft-remove" class="tool" data-icon="trash" type="button" title="删除这条标注" aria-label="删除这条标注" hidden></button></div>
+        <blockquote id="note-modal-quote"></blockquote>
+        <textarea id="note-modal-input" placeholder="写下你的想法…" maxlength="10000" aria-label="笔记内容"></textarea>
+        <div class="edit-actions"><span id="ink-choice"></span><button type="button" id="cancel-note">取消</button><button class="save" type="submit" title="Ctrl / ⌘ + Enter">保存</button></div>
+      </form>
+      <div id="notes-list" class="notes-list"></div>
+      <footer class="note-status">
+        <span data-icon="local">仅此浏览器</span>
+        <button id="backup-notes">备份</button>
+        <button id="import-notes">导入</button>
+      </footer>
+    </aside>
+  </div>
+
+  <div id="sel-popup" class="sel-popup" role="toolbar" aria-label="划词操作" hidden>
+    <button id="btn-highlight" data-color="gold" title="黄色高亮"><i></i>高亮</button>
+    <button data-color="mint" aria-label="绿色高亮" title="绿色高亮"><i></i></button>
+    <button data-color="lilac" aria-label="紫色高亮" title="紫色高亮"><i></i></button>
+    <button id="btn-add-note" data-icon="new">写笔记</button>
+  </div>
+
+  <dialog id="img-lightbox" class="img-lightbox" aria-label="原图预览">
+    <div class="modal-head">
+      <span id="lightbox-cap">原图预览</span>
+      <button id="close-lightbox" class="btn-icon" type="button" aria-label="关闭">✕</button>
+    </div>
+    <img id="lightbox-img" alt="">
+  </dialog>
+
+  <div id="bib-popover" class="bib-popover" hidden></div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+</body>
+</html>
+"""
+
+
 def build_paper(args):
     work_dir = Path(args.work_dir).resolve()
     out_dir = Path(args.papers_repo).resolve() / "papers" / args.slug
@@ -1097,8 +1262,7 @@ def build_paper(args):
     # Convert logo if provided
     logo_html = ""
     if args.logo and (work_dir / args.logo).is_file():
-        logo_webp = assets.convert(args.logo, max_width=240, quality=90)
-        logo_html = f'<img class="paper-logo" src="{logo_webp}" alt="Paper Logo">'
+        logo_html = assets.image(args.logo, 240, "Paper Logo", 'class="paper-logo"', quality=90)
 
     # Compress PDF if provided
     pdf_filename = ""
@@ -1107,78 +1271,12 @@ def build_paper(args):
         pdf_filename = src_pdf.name
         compress_pdf(src_pdf, out_dir / pdf_filename)
 
-    # Build TOC HTML
-    toc_rows = []
-    for item in conv.toc:
-        if "divider" in item:
-            toc_rows.append(f'<li class="toc-divider">{html.escape(item["divider"])}</li>')
-        else:
-            lvl = item["level"]
-            toc_rows.append(
-                f'<li><a class="toc-link toc-level-{lvl}" href="#{item["id"]}">{html.escape(item["title"])}</a></li>'
-            )
-
     cats = [c.strip() for c in args.categories.split(",") if c.strip()]
     cat_chips = "".join(f'<span class="cat-chip">{html.escape(c)}</span>' for c in cats)
 
     title_zh_rendered = conv.inline_to_html(args.title_zh_tex)
-    pdf_hdr_btn = (
-        f'<a class="hdr-link" href="{html.escape(pdf_filename)}" target="_blank" rel="noopener noreferrer">中文 PDF</a>'
-        if pdf_filename else ""
-    )
-
     footer_license_suffix = "协议" if args.license_label.endswith("许可") else " 许可协议"
-    page_html = f"""<!doctype html>
-<html lang="zh-CN" data-theme="light">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{html.escape(args.title_zh_plain)} · ZA-Papers</title>
-  <link rel="icon" type="image/svg+xml" href="../../assets/logo.svg">
-  <link rel="stylesheet" href="../../assets/vendor/katex/katex.min.css">
-  <link rel="stylesheet" href="../../assets/reader.css">
-  <script defer src="../../assets/vendor/katex/katex.min.js"></script>
-  <script defer src="../../assets/vendor/katex/auto-render.min.js"></script>
-  <script defer src="../../assets/reader.js"></script>
-</head>
-<body data-paper-id="{html.escape(args.slug)}" data-toc="open" data-notes="closed">
-  <header class="arxiv-header">
-    <div class="header-left">
-      <a class="brand-link" href="../../">
-        <img class="brand-icon" src="../../assets/logo.svg" alt="ZA-Papers" width="26" height="26">
-        <span>ZA-Papers</span>
-      </a>
-      <span class="header-sep">/</span>
-      <span class="header-paper-id">arXiv:{html.escape(args.arxiv_id)}</span>
-      <span class="header-paper-title">{html.escape(args.title_zh_plain)}</span>
-    </div>
-    <div class="header-right">
-      <button id="toggle-toc" class="hdr-btn" type="button" aria-pressed="true">目录</button>
-      <div class="font-group" role="group" aria-label="字号">
-        <button type="button" data-font="sm" aria-pressed="false">小</button>
-        <button type="button" data-font="md" aria-pressed="true">中</button>
-        <button type="button" data-font="lg" aria-pressed="false">大</button>
-      </div>
-      <button id="toggle-theme" class="hdr-btn" type="button">夜间</button>
-      {pdf_hdr_btn}
-      <a class="hdr-link" href="{html.escape(args.arxiv_url)}" target="_blank" rel="noopener noreferrer">arXiv ↗</a>
-      <button id="toggle-notes" class="hdr-btn" type="button" aria-pressed="false">
-        笔记 <span id="notes-count-hdr" class="hdr-count" data-empty="true">0</span>
-      </button>
-    </div>
-  </header>
-
-  <div class="reader-shell">
-    <aside class="toc-rail" aria-label="论文章节目录">
-      <div class="toc-header"><span>目录与段落跳转</span></div>
-      <ul id="toc-list" class="toc-list">
-        {"".join(toc_rows)}
-      </ul>
-    </aside>
-
-    <main class="paper-main">
-      <article id="paper-content" class="paper-article">
-        <header class="paper-title-block">
+    article = f"""        <header class="paper-title-block" id="title">
           <div class="paper-title-row">
             {logo_html}
             <div>
@@ -1201,56 +1299,11 @@ def build_paper(args):
 
         <footer class="paper-footer">
           本页基于官方 LaTeX 源码（arXiv:{html.escape(args.arxiv_id)}）直译并按 arXiv HTML 风格排版，保留原文 <a href="{html.escape(args.license_url, quote=True)}" target="_blank" rel="noopener noreferrer">{html.escape(args.license_label)}</a>{footer_license_suffix}。
-        </footer>
-      </article>
-    </main>
-
-    <aside class="notes-rail" aria-label="高亮与笔记">
-      <div class="notes-head">
-        <h2>笔记与高亮 (<span id="notes-count-rail">0</span>)</h2>
-        <button id="close-notes" class="btn-icon" type="button" title="收起笔记栏" aria-label="收起笔记栏">✕</button>
-      </div>
-      <div class="notes-toolbar">
-        <button id="new-page-note" class="btn-subtle" type="button">＋ 写笔记</button>
-        <button id="export-notes" class="btn-subtle" type="button" disabled>导出 MD</button>
-      </div>
-      <div id="notes-list" class="notes-list"></div>
-    </aside>
-  </div>
-
-  <div id="sel-popup" class="sel-popup" role="toolbar" aria-label="划词操作" hidden>
-    <button id="btn-highlight" type="button"><span class="hl-swatch"></span>高亮</button>
-    <button id="btn-add-note" type="button">＋ 笔记</button>
-  </div>
-
-  <dialog id="note-modal" class="modal-box" aria-labelledby="note-modal-title">
-    <form id="note-form">
-      <div class="modal-head">
-        <h3 id="note-modal-title">添加笔记</h3>
-        <button id="close-note-modal" class="btn-icon" type="button" aria-label="关闭">✕</button>
-      </div>
-      <blockquote id="note-modal-quote" class="modal-quote"></blockquote>
-      <textarea id="note-modal-input" class="modal-textarea" placeholder="写下阅读笔记或思考…（Ctrl/Cmd + Enter 保存）" maxlength="10000"></textarea>
-      <div class="modal-actions">
-        <button id="cancel-note" class="btn-subtle" type="button">取消</button>
-        <button class="btn-primary" type="submit">保存</button>
-      </div>
-    </form>
-  </dialog>
-
-  <dialog id="img-lightbox" class="img-lightbox" aria-label="原图预览">
-    <div class="modal-head">
-      <span id="lightbox-cap">原图预览</span>
-      <button id="close-lightbox" class="btn-icon" type="button" aria-label="关闭">✕</button>
-    </div>
-    <img id="lightbox-img" alt="">
-  </dialog>
-
-  <div id="bib-popover" class="bib-popover" hidden></div>
-  <div id="toast" class="toast" role="status" aria-live="polite"></div>
-</body>
-</html>
-"""
+        </footer>"""
+    page_html = render_reader(
+        slug=args.slug, title=args.title_zh_plain, arxiv_url=args.arxiv_url,
+        pdf_filename=pdf_filename, toc=conv.toc, article=article,
+    )
     (out_dir / "index.html").write_text(page_html, encoding="utf-8")
 
     # Update data/papers.json
