@@ -91,6 +91,7 @@
   $('toggle-theme').onclick=()=>{const dark=root.dataset.theme!='dark';setTheme(dark);write('papers:theme',root.dataset.theme)};
   function toggleSettings(open) {
     $('settings').hidden=!open;
+    if (open) metrics();
     $('settings-toggle').setAttribute('aria-expanded',String(open));
   }
   $('settings-toggle').onclick=()=>toggleSettings($('settings').hidden);
@@ -153,6 +154,7 @@
     return ()=>scrollBy(0,target.getBoundingClientRect().top-rect.top);
   }
   function metrics() {
+    if ($('settings').hidden) return;
     const p=article.querySelector('#sec-1 ~ p') || article.querySelector('p') || article;
     const cs=getComputedStyle(p);
     const width=Math.round(p.getBoundingClientRect().width);
@@ -236,7 +238,12 @@
     });
   }
 
+  // The article is static after math rendering. A highlight can split or merge
+  // text nodes, so invalidate the index each time those nodes change.
+  let textMap=null;
   function buildTextMap() {
+    if (textMap) return textMap;
+    const byNode = new WeakMap();
     const nodes = [];
     let text = '';
     const walker = document.createTreeWalker(article, NodeFilter.SHOW_TEXT, {
@@ -248,10 +255,13 @@
     });
     while (walker.nextNode()) {
       const node = walker.currentNode;
-      nodes.push({ node, start: text.length, end: text.length + node.length });
+      const entry={ node, start:text.length, end:text.length+node.length };
+      nodes.push(entry);
+      byNode.set(node,entry);
       text += node.data;
     }
-    return { nodes, text };
+    textMap={ nodes, text, byNode };
+    return textMap;
   }
 
   function resolveAnchor(anchor, text) {
@@ -271,6 +281,7 @@
   }
 
   function clearMarks() {
+    textMap=null;
     article.querySelectorAll('mark.hl-mark').forEach(m => m.replaceWith(...m.childNodes));
     article.normalize();
   }
@@ -332,12 +343,27 @@
     appendix.replaceChildren(appendixButton);
     showAppendix(false);
   }
+  // The outline follows document order. Read live positions so late fonts and
+  // figures cannot invalidate the active chapter.
+  function currentSection() {
+    let low=0, high=targets.length;
+    while (low<high) {
+      const mid=(low+high)>>>1;
+      if (targets[mid].target.getBoundingClientRect().top<=132) low=mid+1;
+      else high=mid;
+    }
+    return targets[Math.max(0,low-1)];
+  }
+  const progress=$('progress');
+  progress.style.width='100%';
+  progress.style.transformOrigin='left';
   function syncToc(force=false) {
     scheduled=false;
     positionDraft();
-    const item=targets.findLast(t=>t.target.getBoundingClientRect().top<=132)||targets[0];
+    const item=currentSection();
     const maxScroll=Math.max(1,document.documentElement.scrollHeight-innerHeight);
-    $('progress').style.width=(Math.min(1,scrollY/maxScroll)*100)+'%';
+    const fraction=Math.max(32/root.clientWidth,Math.min(1,scrollY/maxScroll));
+    progress.style.transform='scaleX('+fraction+')';
     if (!item || (!force && item===current)) return;
     if(current) {
       current.a.classList.remove('active');
@@ -404,8 +430,9 @@
     }
   }
   function drawMarks() {
-    clearMarks();
+    if (markFor.size) clearMarks();
     resolvedPos.clear();markFor.clear();markParts.clear();
+    if (!notes.some(n=>n.anchor)) return;
     const map=buildTextMap();
     const hits=[];
     for (const n of notes) {
@@ -413,6 +440,7 @@
       if(!pos||hits.some(h=>h.start<pos.end&&h.end>pos.start)) continue;
       hits.push({...pos,n});resolvedPos.set(n.id,pos);
     }
+    if (hits.length) textMap=null;
     for (const {n,start,end} of hits.sort((a,b)=>b.start-a.start)) {
       const parts=[];
       for (let i=map.nodes.length-1;i>=0;i--) {
@@ -447,7 +475,7 @@
     return targets.findLast(t=>!!(t.target.compareDocumentPosition(mark)&Node.DOCUMENT_POSITION_FOLLOWING))?.label||'标题';
   }
   function positionNotes() {
-    if(!margins.offsetWidth) return;
+    if(!margins.firstElementChild || !margins.offsetWidth) return;
     const top=margins.getBoundingClientRect().top;
     const positions=all('.margin-note',margins).map(b=>({
       b,y:(anchorLine(b.dataset.noteId)?.center??markEl(b.dataset.noteId).getBoundingClientRect().top)-top-10,h:b.offsetHeight
@@ -615,6 +643,7 @@
     if(field.hidden){field.value='';renderList()} else field.focus();
   };
   function selectId(id) {
+    if (activeId===id) return;
     activeId=id;
     all('mark.hl-mark,.note-card').forEach(e=>e.classList.toggle(e.matches('mark')?'focused':'active',e.dataset.noteId===id));
   }
@@ -628,7 +657,7 @@
     const n=byId(id);
     if(!n) return;
     setNotes(true);
-    if(!jump){filter='all';$('search').value='';renderList()}
+    if(!jump && (filter!=='all' || $('search').value)){filter='all';$('search').value='';renderList()}
     selectId(id);
     if(jump) {
       setMarks(true);
@@ -670,9 +699,9 @@
     if(!article.contains(range.startContainer)||!article.contains(range.endContainer)||
        range.startContainer.parentElement?.closest(blocked)||range.endContainer.parentElement?.closest(blocked)) return hidePopup();
     const map=buildTextMap();
-    const hit=map.nodes.filter(entry=>range.intersectsNode(entry.node));
-    if(!hit.length) return hidePopup();
-    const first=hit[0],last=hit[hit.length-1];
+    const first=map.byNode.get(range.startContainer) || map.nodes.find(entry=>range.intersectsNode(entry.node));
+    const last=map.byNode.get(range.endContainer) || map.nodes.findLast(entry=>range.intersectsNode(entry.node));
+    if (!first || !last) return hidePopup();
     let start=first.start+(range.startContainer===first.node?range.startOffset:0);
     let end=last.start+(range.endContainer===last.node?range.endOffset:last.node.length);
     while(start<end&&/\s/.test(map.text[start])) start++;

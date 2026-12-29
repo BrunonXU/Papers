@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import io
 import html
 import json
 import re
@@ -10,6 +11,7 @@ import shutil
 import subprocess
 import tempfile
 from pathlib import Path
+from datetime import datetime
 from PIL import Image
 
 
@@ -1242,6 +1244,41 @@ def render_reader(*, slug: str, title: str, arxiv_url: str, pdf_filename: str,
 """
 
 
+def update_catalog(manifest: dict, entry: dict, paper_dir: Path) -> None:
+    """Record the first catalog addition once, preserving metadata on rebuild."""
+    papers = manifest.setdefault("papers", [])
+    slug = entry["id"]
+    match = next((p for p in papers if p["id"] == slug), None)
+    if match is None:
+        match = {"added_at": datetime.now().astimezone().isoformat(timespec="seconds")}
+        papers.insert(0, match)
+    match.update(entry)
+    for category in entry["categories"]:
+        if category not in manifest.setdefault("categories", []):
+            manifest["categories"].append(category)
+    if not match.get("pdf_path"):
+        match.pop("cover_path", None)
+        match.pop("page_count", None)
+        return
+    pdf = paper_dir / Path(match["pdf_path"]).name
+    if not pdf.is_file():
+        return
+    cover = paper_dir / "assets" / "first-page"
+    if shutil.which("pdfinfo"):
+        info = subprocess.run(["pdfinfo", str(pdf)], text=True, capture_output=True)
+        pages = re.search(r"^Pages:\s+(\d+)", info.stdout, re.MULTILINE)
+        if pages:
+            match["page_count"] = int(pages[1])
+    if shutil.which("pdftoppm"):
+        cover.parent.mkdir(parents=True, exist_ok=True)
+        render = subprocess.run(["pdftoppm", "-scale-to", "510", "-singlefile",
+                                 "-f", "1", "-l", "1", "-png", str(pdf)], stdout=subprocess.PIPE)
+        if not render.returncode and render.stdout:
+            with Image.open(io.BytesIO(render.stdout)) as im:
+                im.save(cover.with_suffix(".webp"), format="WEBP", quality=86, method=6)
+            match["cover_path"] = f"papers/{slug}/assets/first-page.webp"
+
+
 def build_paper(args):
     work_dir = Path(args.work_dir).resolve()
     out_dir = Path(args.papers_repo).resolve() / "papers" / args.slug
@@ -1264,12 +1301,28 @@ def build_paper(args):
     if args.logo and (work_dir / args.logo).is_file():
         logo_html = assets.image(args.logo, 240, "Paper Logo", 'class="paper-logo"', quality=90)
 
+    # Reuse the catalog entry when regenerating an existing reader.
+    manifest_path = Path(args.papers_repo).resolve() / "data" / "papers.json"
+    if manifest_path.is_file():
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    else:
+        manifest = {
+            "categories": ["VLA", "Harness", "WAM", "推理工程技巧", "训练"],
+            "papers": [],
+        }
+
     # Compress PDF if provided
     pdf_filename = ""
     if args.pdf and Path(args.pdf).is_file():
         src_pdf = Path(args.pdf).resolve()
         pdf_filename = src_pdf.name
-        compress_pdf(src_pdf, out_dir / pdf_filename)
+        if src_pdf != (out_dir / pdf_filename).resolve():
+            compress_pdf(src_pdf, out_dir / pdf_filename)
+    else:
+        previous = next((p for p in manifest["papers"] if p["id"] == args.slug), {})
+        saved = Path(previous.get("pdf_path") or "").name
+        if saved and (out_dir / saved).is_file():
+            pdf_filename = saved
 
     cats = [c.strip() for c in args.categories.split(",") if c.strip()]
     cat_chips = "".join(f'<span class="cat-chip">{html.escape(c)}</span>' for c in cats)
@@ -1306,15 +1359,6 @@ def build_paper(args):
     )
     (out_dir / "index.html").write_text(page_html, encoding="utf-8")
 
-    # Update data/papers.json
-    manifest_path = Path(args.papers_repo).resolve() / "data" / "papers.json"
-    if manifest_path.is_file():
-        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-    else:
-        manifest = {
-            "categories": ["VLA", "Harness", "WAM", "推理工程技巧", "训练"],
-            "papers": [],
-        }
     entry = {
         "id": args.slug,
         "arxiv_id": args.arxiv_id,
@@ -1328,11 +1372,12 @@ def build_paper(args):
         "html_path": f"papers/{args.slug}/",
         "pdf_path": f"papers/{args.slug}/{pdf_filename}" if pdf_filename else "",
     }
-    for c in cats:
-        if c not in manifest.setdefault("categories", []):
-            manifest["categories"].append(c)
-    manifest["papers"] = [p for p in manifest["papers"] if p["id"] != args.slug]
-    manifest["papers"].insert(0, entry)
+    if getattr(args, "display_title", None):
+        entry["display_title"] = args.display_title
+    if getattr(args, "overview", None):
+        entry["overview"] = args.overview
+    update_catalog(manifest, entry, out_dir)
+    manifest_path.parent.mkdir(parents=True, exist_ok=True)
     manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
     print(f"Built {out_dir / 'index.html'}")
@@ -1356,6 +1401,8 @@ def main():
     p.add_argument("--authors-short", required=True)
     p.add_argument("--affiliations-html", required=True)
     p.add_argument("--summary", required=True)
+    p.add_argument("--display-title", help="Optional short title for the library")
+    p.add_argument("--overview", help="Optional short summary for the library")
     p.add_argument("--logo", default="")
     p.add_argument("--website", default="")
     p.add_argument("--code-url", default="")

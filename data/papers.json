@@ -23,7 +23,12 @@
       "summary": "面向开源视觉-语言模型 Qwen3.8-27B 的实时机器人使用智能体后训练流程：将空间几何卸载给持久化 Python 3D 感知运行框架，结合非思考模式精简推理 SFT（联合 VQA 防止遗忘）与 LIBERO 在线 GRPO 强化学习，将单轮延迟压至 1 秒以内、RL 算力降至 PEAR 的 1/30，在 LIBERO 达 88.76%、RoboLab-120 零样本达 50.8%、Franka 真机五项未见任务零样本总体达 70%。",
       "translated_date": "2026-12-09",
       "html_path": "papers/fast-rua-2612-06021v2/",
-      "pdf_path": "papers/fast-rua-2612-06021v2/FastRUA-2612.06021v2-ZH.pdf"
+      "pdf_path": "papers/fast-rua-2612-06021v2/FastRUA-2612.06021v2-ZH.pdf",
+      "added_at": "2026-12-10T04:08:23-05:00",
+      "display_title": "Fast-RUA：面向实时机器人智能体的后训练",
+      "overview": "用 Python 运行环境处理三维空间关系，配合监督微调和在线强化学习，将单轮延迟降至 1 秒以内。强化学习消耗的 GPU 时数约为 PEAR 的 1/30。",
+      "page_count": 17,
+      "cover_path": "papers/fast-rua-2612-06021v2/assets/first-page.webp"
     },
     {
       "id": "harness-vla-2607-08448v5",
@@ -39,7 +44,12 @@
       "summary": "将冻结预训练 VLA 封装为可重试的接触丰富原语 vla_act，与固定解析原语和双层记忆（Task Specific Memory / Global Memory）组合；无需微调，在 LIBERO-Pro 与 RoboCasa365 上分别提升 38.6 和 27.1 个百分点，RoboTwin C2R 达 58.4%。",
       "translated_date": "2026-12-04",
       "html_path": "papers/harness-vla-2607-08448v5/",
-      "pdf_path": "papers/harness-vla-2607-08448v5/HarnessVLA-2607.08448v5-ZH.pdf"
+      "pdf_path": "papers/harness-vla-2607-08448v5/HarnessVLA-2607.08448v5-ZH.pdf",
+      "added_at": "2026-12-04T04:31:45-05:00",
+      "display_title": "Harness VLA：用记忆引导智能体，把冻结的 VLA 变成可靠的操作原语",
+      "overview": "让智能体从记忆中选择并重试操作原语，无需微调底层 VLA。在 LIBERO-Pro 和 RoboCasa365 上，成功率分别提高 38.6 和 27.1 个百分点。",
+      "page_count": 45,
+      "cover_path": "papers/harness-vla-2607-08448v5/assets/first-page.webp"
     }
   ]
 }

@@ -1,39 +1,59 @@
 <!doctype html>
-<html lang="zh-CN" data-theme="light">
+<html lang="zh-CN" data-theme="light" data-density="overview">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>ZA-Papers · 中文论文阅读库</title>
+  <title>论文库 · ZA-Papers</title>
   <link rel="icon" type="image/svg+xml" href="assets/logo.svg">
-  <link rel="stylesheet" href="assets/library.css">
+  <link rel="preload" href="data/papers.json" as="fetch" crossorigin>
+  <link rel="stylesheet" href="assets/library.css?v=f5b005cdf7">
+  <script defer src="assets/library.js?v=17962b9614"></script>
 </head>
 <body>
   <header class="lib-header">
-    <a class="lib-brand" href="./">
-      <img class="brand-icon" src="assets/logo.svg" alt="ZA-Papers" width="28" height="28">
-      <span>ZA-Papers</span>
-    </a>
-    <div class="lib-header-tools">
-      <input id="search-input" class="lib-search" type="search" placeholder="搜索标题、作者、arXiv 编号或类别…" autocomplete="off" aria-label="搜索论文">
-      <button id="toggle-theme" class="lib-btn" type="button">夜间</button>
+    <a class="brand" href="./"><img src="assets/logo.svg" width="28" height="28" alt="">ZA-Papers</a>
+    <label class="search">
+      <span data-icon="search"></span>
+      <input id="search-input" aria-label="搜索论文" placeholder="搜索标题、作者、分类或 arXiv 编号" autocomplete="off" type="search" aria-keyshortcuts="/">
+      <kbd>/</kbd>
+    </label>
+    <div class="head-tools">
+      <button id="toggle-theme" type="button" aria-label="夜间模式" title="夜间模式" data-icon="moon"></button>
     </div>
   </header>
-
-  <div class="lib-shell">
-    <aside class="cat-sidebar" aria-label="论文分类">
-      <div class="cat-heading">分类浏览</div>
-      <div id="cat-list" class="cat-list"></div>
+  <div class="library">
+    <aside>
+      <nav aria-label="阅读状态" id="views"></nav>
+      <section class="categories" aria-labelledby="cat-heading">
+        <h2 id="cat-heading">论文分类</h2>
+        <div id="categories"></div>
+      </section>
     </aside>
-
     <main>
-      <div class="list-bar">
-        <h1 id="list-heading">全部论文</h1>
-        <span id="list-count" class="list-count"></span>
-      </div>
-      <section id="paper-list" class="paper-list" aria-live="polite"></section>
+      <header class="list-head">
+        <div class="heading"><h1 id="list-heading">全部论文</h1>
+          <span id="list-count" role="status"></span>
+        </div>
+        <div class="tools">
+          <button type="button" id="order" title="切换收录时间排序" data-icon="descending"><span>最新收录</span></button>
+          <span class="divider"></span>
+          <div class="density" role="group" aria-label="列表视图">
+            <button data-density="overview" title="概览视图" aria-label="概览视图" data-icon="overview" aria-pressed="true"></button>
+            <button data-density="compact" title="紧凑视图" aria-label="紧凑视图" data-icon="compact" aria-pressed="false"></button>
+          </div>
+        </div>
+      </header>
+      <div id="filters" hidden></div>
+      <section id="paper-list" aria-label="论文列表" aria-busy="true"></section>
+      <button id="load-more" type="button" hidden>加载更多论文</button>
+      <section id="empty" hidden>
+        <span class="empty-mark" data-icon="library"></span>
+        <h2></h2>
+        <p></p>
+        <button type="button" data-action="reset">查看全部论文</button>
+      </section>
     </main>
   </div>
-
-  <script defer src="assets/library.js"></script>
+  <div id="toast" role="status" aria-live="polite" hidden></div>
 </body>
 </html>

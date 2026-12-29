@@ -56,7 +56,12 @@
 ### 3. 夜间阅读与随文旁注
 ![ZA-Papers 夜间阅读模式](docs/screenshots/reader-dark.png)
 
-### 4. 多标签分类论文库首页（即时筛选与检索）
+### 4. 论文库首页
+
+在概览和紧凑列表之间切换，按收录时间排序。点「详情」可查看完整题名、作者、摘要、首次收录时间与翻译日期。收录时间按浏览器所在时区显示，重新生成阅读页会保留它。
+
+点「标为已读」记录已读，点「星标」标记重要论文。两项可以独立切换，并与分类和搜索组合筛选。标记保存在当前浏览器，打开论文不会自动标为已读。
+
 ![ZA-Papers 分类论文库首页](docs/screenshots/library-index.png)
 
 ---
@@ -124,7 +129,7 @@ ZA-Papers/
 ├── index.html                  # 论文库分类首页与检索入口
 ├── assets/
 │   ├── logo.svg                # ZA-Papers 纯矢量品牌图标（兼 Favicon）
-│   ├── library.{css,js}        # 论文库分类筛选与搜索逻辑
+│   ├── library.{css,js}        # 论文库视图、已读与星标、分类与搜索
 │   ├── reader.{css,js}         # 基础样式与旧版页面兼容脚本
 │   ├── reading.{css,js}        # 精读排版、旁注、高亮与笔记备份
 │   └── vendor/katex/           # 本地化 KaTeX 0.16.11（零外部 CDN 依赖）
