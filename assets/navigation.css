@@ -1,0 +1,110 @@
+#paper-content :is(#sec-references,#appendices){margin-top:3em}
+#paper-content #sec-references h2,.appendix-head {
+  display:flex;align-items:center;gap:12px;
+  margin:0;padding:16px 0 12px;border-top:1px solid var(--edge);
+  font:700 25px/1.45 var(--font-serif);
+}
+#sec-references h2::after {
+  content:"优先阅读"; font:500 13px/1.45 var(--font-sans);
+  color:var(--muted);letter-spacing:.02em;
+}
+#sec-references.show-all h2::after {content:"全部文献"}
+#paper-content #reference-list {padding:0;margin:0;list-style:none;display:flex;flex-direction:column;gap:0}
+#paper-content .bib-item {
+  --col:40px; position:relative; display:grid;order:var(--rank,99999);
+  grid-template-columns:var(--col) minmax(0,1fr);
+  margin:0;gap:5px 5px;padding:16px 0;border-top:1px solid var(--fine);
+  border-radius:0;font-size:15px;line-height:1.52;overflow-wrap:anywhere;
+}
+#paper-content .bib-num {
+  font:400 14px/1.85 var(--font-sans);color:var(--faint);
+  grid-column:1;grid-row:1;align-self:start
+}
+#paper-content .bib-item[data-rank] .bib-num {color:var(--accent)}
+#paper-content .bib-text {display:contents}
+#paper-content a.bib-link {
+  position:relative;display:block;grid-column:2;grid-row:1;padding-right:86px;
+  color:var(--ink);font:600 17.5px/1.46 var(--font-serif);
+}
+.bib-link strong {font:inherit}
+#paper-content a.bib-link::after {
+  content:attr(data-source) " ↗";position:absolute;right:0;top:.18em;
+  font:normal 12.5px/1.65 var(--font-sans);color:var(--link);
+  white-space:nowrap;
+}
+#paper-content a.bib-link:hover {color:var(--link); text-decoration:underline;text-underline-offset:4px}
+.bib-authors,.bib-venue {grid-column:2;font:400 13px/1.55 var(--font-sans);color:var(--muted)}
+.bib-authors {grid-row:2}
+.bib-venue {grid-row:3}
+.bib-venue .old-url {font-size:0}
+#sec-references.collapsible:not(.show-all) .bib-venue {display:none}
+#sec-references.collapsible:not(.show-all) .bib-authors {white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#sec-references li[data-why]::after {
+  content:attr(data-why);grid-column:2;
+  font:400 14px/1.68 var(--font-sans);color:var(--copy-tone);
+}
+#sec-references.show-all li {order:initial}
+.end-action {
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  font:500 14px/1.65 var(--font-sans);color:var(--link);min-height:34px;
+  border-radius:4px;letter-spacing:0;
+}
+.end-action:hover {background:var(--soft)}
+.end-action::after,.app-toggle::after {
+  content:"";width:7px;height:7px; border:solid currentColor;
+  border-width:0 1.5px 1.5px 0;transform:translateY(-2px) rotate(45deg);
+}
+.end-action[aria-expanded=true]::after,.app-toggle[aria-expanded=true]::after {
+  transform:translateY(2px) rotate(-135deg)
+}
+#refs-toggle {width:100%; padding:10px 0;margin-top:4px;border-top:1px solid var(--fine)}
+#sec-references.show-all #refs-toggle {
+  order:1;width:auto;padding:0 8px;margin:0 -8px 0 auto;border:0
+}
+@media screen {
+  #paper-content #sec-references.show-all h2 {
+    position:sticky;top:var(--header-h);z-index:3;
+    background:var(--bg);box-shadow:0 1px var(--fine)
+  }
+  #sec-references.show-all .bib-item {scroll-margin-top:46px}
+}
+#paper-content .appendix-group {width:100%;max-width:none}
+.appendix-group > :is(.app-title,.appendix-head),.app-body > :not(figure,.paper-table-block,.eq-block,.paper-listing) {
+  width:min(100%,var(--column-width));margin-inline:auto
+}
+#paper-content .app-body>p {margin-block:0 calc(var(--spacing)*1em)}
+.appendix-head::before {content:"附录"}
+.appendix-head::after {content:attr(data-count) " 项"; color:var(--muted);font:400 13px var(--font-sans);}
+#apps-toggle {margin-left:auto;order:1;padding-inline:8px;margin-right:-8px}
+#paper-content h2.app-title {
+  position:relative;padding:17px 42px 17px 0;margin-block:0;border-top:1px solid var(--fine);
+  font:550 18px/1.5 var(--font-serif);cursor:pointer;
+}
+#paper-content h2.app-title.opened {font-size:1.34em;margin-bottom:10px}
+#paper-content h2.app-title:hover {color:var(--link)}
+#paper-content h2.app-title:not(.opened) .en-title {display:none}
+.app-title .sec-num {display:inline-block;width:30px;margin-right:9px;font:600 17px/1 var(--font-sans)}
+.app-toggle {
+  position:absolute;top:50%;right:0;transform:translateY(-50%);width:38px;height:38px;
+  display:grid;place-items:center;color:var(--muted);border-radius:5px
+}
+.app-toggle:hover {background:var(--soft)}
+.app-body:not([hidden]) {display:contents}
+.app-body:not([hidden]) > :last-child {margin-bottom:2.5em}
+#paper-content .appendix-group .paper-table-block,#paper-content .appendix-group figure.paper-figure {width:100%}
+@media screen {
+  #paper-content [hidden=until-found] {display:none!important}
+  #paper-content.find-in-folds [hidden=until-found] {
+    display:block!important;content-visibility:hidden;
+    margin:0;padding:0;border:0
+  }
+}
+@media print {
+  .end-action,.app-toggle {display:none!important}
+  .appendix-group .app-body[hidden] {display:contents!important;content-visibility:visible}
+  #sec-references .bib-item[hidden] {display:grid!important;content-visibility:visible}
+  #sec-references li.bib-item {order:0!important}
+  #sec-references li.bib-item::after,#sec-references h2::after {display:none}
+  #sec-references .bib-venue {display:inline!important}
+  #sec-references .bib-authors {white-space:normal!important}
+}

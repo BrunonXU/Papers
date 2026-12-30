@@ -3,9 +3,12 @@
 from __future__ import annotations
 
 import argparse
+from contextlib import contextmanager
+import filecmp
 import io
 import html
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -43,7 +46,7 @@ def skip_ws(text: str, pos: int) -> int:
 
 
 # ── BibTeX parser ───────────────────────────────────────────────────────
-def parse_bibtex(bib_path: Path) -> dict[str, dict[str, str]]:
+def parse_bibtex(bib_path: Path, *, strict=False) -> dict[str, dict[str, str]]:
     if not bib_path.is_file():
         return {}
     raw = bib_path.read_text(encoding="utf-8", errors="replace")
@@ -61,6 +64,8 @@ def parse_bibtex(bib_path: Path) -> dict[str, dict[str, str]]:
         try:
             body, end = read_group(raw, brace_pos)
         except ValueError:
+            if strict:
+                raise ValueError(f"Unclosed BibTeX entry {key} in {bib_path}")
             break
         i = end
         # skip key,
@@ -97,6 +102,8 @@ def parse_bibtex(bib_path: Path) -> dict[str, dict[str, str]]:
                 val = body[vpos:k].strip()
                 j = k
             fields[fname] = re.sub(r"\s+", " ", val).strip()
+        if strict and key in entries:
+            raise ValueError(f"Duplicate BibTeX key {key} in {bib_path}")
         entries[key] = fields
     return entries
 
@@ -188,21 +195,32 @@ def format_bib_entry(fields: dict[str, str]) -> str:
 
 # ── Image optimization to WebP ──────────────────────────────────────────
 class AssetManager:
-    def __init__(self, work_dir: Path, assets_out: Path):
+    def __init__(self, work_dir: Path, assets_out: Path, *, strict=False):
         self.work_dir = work_dir
         self.assets_out = assets_out
+        self.strict = strict
         self.assets_out.mkdir(parents=True, exist_ok=True)
         self.cache: dict[str, str] = {}
+        self.outputs: set[str] = {"first-page.webp"}
 
     def convert(self, rel_path: str, max_width: int = 1600, quality: int = 84) -> str:
-        key = f"{rel_path}|{max_width}"
+        key = f"{rel_path}|{max_width}|{quality}"
         if key in self.cache:
             return self.cache[key]
         src = self.work_dir / rel_path
         if not src.is_file():
+            if self.strict:
+                raise FileNotFoundError(f"Missing source image: {src}")
             return rel_path
         slug = re.sub(r"[^A-Za-z0-9_-]+", "_", rel_path.rsplit(".", 1)[0]).strip("_")
-        out_name = f"{slug}.webp"
+        # Different folders, scripts, extensions and sizes may flatten to one name.
+        base = slug or "panel"
+        out_name = f"{base}.webp"
+        suffix = 1
+        while out_name in self.outputs:
+            suffix += 1
+            out_name = f"{base}-{suffix}.webp"
+        self.outputs.add(out_name)
         dst = self.assets_out / out_name
         if not dst.exists() or src.stat().st_mtime > dst.stat().st_mtime:
             if src.suffix.lower() == ".pdf":
@@ -246,10 +264,11 @@ class AssetManager:
 
 # ── Converter ───────────────────────────────────────────────────────────
 class TexToArxivHTML:
-    def __init__(self, work_dir: Path, assets: AssetManager, bib: dict[str, dict[str, str]]):
+    def __init__(self, work_dir: Path, assets: AssetManager, bib: dict[str, dict[str, str]], *, strict=False):
         self.work_dir = work_dir
         self.assets = assets
         self.bib = bib
+        self.strict = strict
         self.macros: dict[str, str] = {
             r"\piRLinf": r"\pi_{\mathrm{RLinf}}",
         }
@@ -268,8 +287,19 @@ class TexToArxivHTML:
         self.eq_num = 0
         self.first_fig_done = False
 
-    def expand_inputs(self, tex_path: Path) -> str:
+    def expand_inputs(self, tex_path: Path, parents=()) -> str:
+        tex_path = tex_path.resolve()
+        if tex_path in parents:
+            raise ValueError(f"Circular LaTeX input: {tex_path}")
         text = tex_path.read_text(encoding="utf-8")
+        # A listing is verbatim: % can be modulo and \input is sample text.
+        # Only mask blocks that actually start outside a commented line.
+        literals = []
+        def hold(match):
+            literals.append(match[0])
+            return f"\x00listing{len(literals)-1}\x00"
+        text = re.sub(r"^[ \t]*\\begin\{lstlisting\}.*?\\end\{lstlisting\}",
+                      hold, text, flags=re.S | re.M)
         # strip % comments (preserving \%)
         lines = []
         for line in text.splitlines():
@@ -292,9 +322,12 @@ class TexToArxivHTML:
             if not target.endswith(".tex"):
                 target += ".tex"
             p = self.work_dir / target
-            return self.expand_inputs(p) if p.is_file() else ""
+            if self.strict and not p.is_file():
+                raise FileNotFoundError(f"Missing LaTeX input: {p}")
+            return self.expand_inputs(p, parents + (tex_path,)) if p.is_file() else ""
 
-        return re.sub(r"\\input\{([^}]+)\}", repl, text)
+        text = re.sub(r"\\(?:input|include)\s*\{([^}]+)\}", repl, text)
+        return re.sub(r"\x00listing(\d+)\x00", lambda m: literals[int(m[1])], text)
 
     def cite_number(self, key: str) -> int:
         key = key.strip()
@@ -345,6 +378,16 @@ class TexToArxivHTML:
 
             if ch == "\\" and i + 1 < n:
                 nxt = s[i + 1]
+                if nxt in "([":
+                    closing = r"\)" if nxt == "(" else r"\]"
+                    end = s.find(closing, i + 2)
+                    if end >= 0:
+                        inner = self.expand_math_macros(s[i + 2:end])
+                        out.append(s[i:i+2] + html.escape(inner, quote=False) + closing)
+                        i = end + 2
+                        continue
+                    if self.strict:
+                        raise ValueError(f"Missing math delimiter {closing}")
                 # Escaped single characters
                 if nxt in "%_&$#{}":
                     out.append(html.escape(nxt))
@@ -450,6 +493,10 @@ class TexToArxivHTML:
                         out.append(f"<code>{self.inline_to_html(arg)}</code>")
                         i = j2
                         continue
+                    if cmd == "footnote" and j_ws < n and s[j_ws] == "{":
+                        note, i = read_group(s, j_ws)
+                        out.append(f'<small class="paper-footnote">（注：{self.inline_to_html(note)}）</small>')
+                        continue
                     if cmd == "textsuperscript" and j_ws < n and s[j_ws] == "{":
                         arg, j2 = read_group(s, j_ws)
                         out.append(f"<sup>{self.inline_to_html(arg)}</sup>")
@@ -483,13 +530,25 @@ class TexToArxivHTML:
                         out.append(f'<span class="kw-en">{self.inline_to_html(arg)}</span>')
                         i = j2
                         continue
-                    if cmd in ("citep", "cite", "citet") and j_ws < n and s[j_ws] == "{":
+                    if cmd in ("citep", "cite", "citet"):
+                        notes = [self.inline_to_html(opt)] if opt is not None else []
+                        while j_ws < n and s[j_ws] == "[":
+                            note, j_ws = read_group(s, j_ws, "[", "]")
+                            notes.append(self.inline_to_html(note))
+                            j_ws = skip_ws(s, j_ws)
+                        if j_ws >= n or s[j_ws] != "{":
+                            if self.strict:
+                                raise ValueError(f"Missing citation key for {cmd}")
+                            i = j_ws
+                            continue
                         keys_raw, j2 = read_group(s, j_ws)
                         keys = [k.strip() for k in keys_raw.split(",") if k.strip()]
                         nums = [(k, self.cite_number(k)) for k in keys]
                         nums.sort(key=lambda kv: kv[1])
                         links = [f'<a class="cite-link" href="#bib-{html.escape(k, quote=True)}">{num}</a>' for k, num in nums]
-                        out.append("[" + ", ".join(links) + "]")
+                        prefix = notes[0] + " " if len(notes) == 2 and notes[0] else ""
+                        suffix = ", " + notes[-1] if notes and notes[-1] else ""
+                        out.append("[" + prefix + ", ".join(links) + suffix + "]")
                         i = j2
                         continue
                     if cmd in ("ref", "eqref") and j_ws < n and s[j_ws] == "{":
@@ -508,6 +567,10 @@ class TexToArxivHTML:
                             _, j2 = read_group(s, skip_ws(s, j2))
                         i = j2
                         continue
+                    if self.strict and cmd.lower() in {"cref", "autoref", "pageref", "citealt", "citealp",
+                                                       "parencite", "textcite", "printbibliography", "nocite",
+                                                       "includegraphics"}:
+                        raise ValueError(f"Unsupported \\{cmd} here. Normalize it in the LaTeX work copy.")
                     # Fallback: unwrap unknown single-arg command if braced
                     if j_ws < n and s[j_ws] == "{":
                         arg, j2 = read_group(s, j_ws)
@@ -554,21 +617,26 @@ class TexToArxivHTML:
         # must not start a new section and steal that chapter's subsections.
         if fnum == 1 and all(item.get("id") == "sec-abstract" for item in self.toc):
             self.toc.append({"id": anchor, "level": 1, "title": "图 1"})
-        lm = re.search(r"\\label\{([^}]+)\}", body)
+        panels = re.compile(r"\\begin\{subfigure\}.*?\\end\{subfigure\}", re.S)
+        outer = panels.sub("", body)
+        lm = re.search(r"\\label\{([^}]+)\}", outer)
         if lm:
             self.labels[lm.group(1).strip()] = (anchor, str(fnum))
         caption_html = ""
-        cm = re.search(r"\\caption\s*\{", body)
+        caption = re.compile(r"\\caption\s*(?:\[[^\]]*\]\s*)?\{")
+        cm = caption.search(outer)
         if cm:
-            cap_raw, _ = read_group(body, cm.end() - 1)
+            cap_raw, cap_end = read_group(outer, cm.end() - 1)
             caption_html = self.inline_to_html(cap_raw)
 
-        eager = not self.first_fig_done
-        self.first_fig_done = True
-        load_attr = 'loading="eager" fetchpriority="high"' if eager else 'loading="lazy" decoding="async"'
+        def load_attr():
+            if self.first_fig_done or self.in_appendix:
+                return 'loading="lazy" decoding="async"'
+            self.first_fig_done = True
+            return 'loading="eager" fetchpriority="high"'
 
         # Case 1: subfigure blocks
-        subfigs = re.findall(r"\\begin\{subfigure\}.*?\\end\{subfigure\}", body, flags=re.S)
+        subfigs = panels.findall(body)
         content_parts: list[str] = []
         if subfigs:
             cols = min(len(subfigs), 3)
@@ -577,9 +645,9 @@ class TexToArxivHTML:
                 im = re.search(r"\\includegraphics(?:\[[^\]]*\])?\{([^}]+)\}", sf)
                 if not im:
                     continue
-                image = self.assets.image(im.group(1).strip(), 900, f"图 {fnum}", load_attr)
+                image = self.assets.image(im.group(1).strip(), 900, f"图 {fnum}", load_attr())
                 subcap = ""
-                scm = re.search(r"\\caption\s*\{", sf)
+                scm = caption.search(sf)
                 if scm:
                     sc_raw, _ = read_group(sf, scm.end() - 1)
                     subcap = f'<div class="fig-subcap">{self.inline_to_html(sc_raw)}</div>'
@@ -603,7 +671,7 @@ class TexToArxivHTML:
                         if not im:
                             continue
                         label = self.inline_to_html(hd)
-                        image = self.assets.image(im.group(1).strip(), 640, self.strip_tags(label), load_attr)
+                        image = self.assets.image(im.group(1).strip(), 640, self.strip_tags(label), load_attr())
                         cells.append(f'<div><div class="fig-cell-head">{label}</div>{image}</div>')
                     content_parts.append(f'<div class="fig-grid cols-{ncols}">{"".join(cells)}</div>')
                 else:
@@ -614,12 +682,12 @@ class TexToArxivHTML:
                         cells = []
                         mw = 900 if ncols <= 2 else 640
                         for ip in imgs:
-                            image = self.assets.image(ip.strip(), mw, f"图 {fnum}", load_attr)
+                            image = self.assets.image(ip.strip(), mw, f"图 {fnum}", load_attr())
                             cells.append(f'<div>{image}</div>')
                         content_parts.append(f'<div class="fig-grid cols-{len(imgs)}">{"".join(cells)}</div>')
             else:
                 # Case 3: direct image rows separated by \vspace or \makebox row labels
-                body_no_cap = body[: cm.start()] if cm else body
+                body_no_cap = body[:cm.start()] + body[cap_end:] if cm else body
                 pending_imgs: list[str] = []
 
                 def flush_imgs():
@@ -628,7 +696,7 @@ class TexToArxivHTML:
                     k = len(pending_imgs)
                     cls = f"cols-{k}" if k in (2, 3, 6) else ("cols-3" if k > 3 else "")
                     mw = 1600 if k == 1 else (720 if k <= 3 else 520)
-                    images = [self.assets.image(p, mw, f"图 {fnum}", load_attr) for p in pending_imgs]
+                    images = [self.assets.image(p, mw, f"图 {fnum}", load_attr()) for p in pending_imgs]
                     if k == 1:
                         content_parts.append(images[0])
                     else:
@@ -674,6 +742,11 @@ class TexToArxivHTML:
                     pos += 1
                 flush_imgs()
 
+        if self.strict:
+            expected = len(re.findall(r"\\includegraphics\b", body))
+            actual = sum(part.count("<img ") for part in content_parts)
+            if not actual or actual != expected:
+                raise ValueError(f"{anchor}: rendered {actual} of {expected} source panels. Check figure layout.")
         return (
             f'<figure class="paper-figure" id="{anchor}">\n'
             + "\n".join(content_parts)
@@ -689,7 +762,7 @@ class TexToArxivHTML:
         if lm:
             self.labels[lm.group(1).strip()] = (anchor, str(tnum))
         caption_html = ""
-        cm = re.search(r"\\caption\s*\{", body)
+        cm = re.search(r"\\caption\s*(?:\[[^\]]*\]\s*)?\{", body)
         if cm:
             cap_raw, _ = read_group(body, cm.end() - 1)
             caption_html = self.inline_to_html(cap_raw)
@@ -697,6 +770,8 @@ class TexToArxivHTML:
         # Find tabular environment
         tb_start = body.find(r"\begin{tabular}")
         tb_end = body.find(r"\end{tabular}")
+        if self.strict and (body.count(r"\begin{tabular}") != 1 or tb_end < tb_start):
+            raise ValueError(f"{anchor}: expected one tabular. Normalize the table in the LaTeX work copy.")
         if tb_start == -1 or tb_end == -1:
             return ""
         colspec_pos = body.find("{", tb_start + len(r"\begin{tabular}"))
@@ -780,6 +855,8 @@ class TexToArxivHTML:
             else:
                 tbody_rows.append(row_html)
 
+        if self.strict and not thead_rows:
+            raise ValueError(f"{anchor}: empty table or missing header")
         return (
             f'<div class="paper-table-block" id="{anchor}">\n'
             f'  <div class="table-caption"><strong>表 {tnum}：</strong>{caption_html}</div>\n'
@@ -882,17 +959,31 @@ class TexToArxivHTML:
                 else:
                     blocks.append(f"<p>{self.inline_to_html(c)}</p>")
 
-        env_pat = re.compile(r"\\begin\{(abstract|figure\*?|table\*?|lstlisting|equation|itemize|enumerate)\}")
+        env_pat = re.compile(r"\\begin\{(abstract|figure\*?|table\*?|lstlisting|equation\*?|itemize|enumerate)\}")
+        unsupported = re.compile(r"\\begin\{(align\*?|gather\*?|multline\*?|eqnarray\*?|longtable|tabularx?|thebibliography)\}")
         cmd_pat = re.compile(r"\\(appendix|section\*?|subsection\*?|subsubsection\*?|markboth|bibliography|clearpage|newpage|maketitle|thispagestyle)(?![A-Za-z])")
 
         while i < n:
             # Check for environment start at i
             if body[i] == "\\":
+                layout = re.match(r"\\(?:(?:begin|end)\{samepage\}|bibliographystyle\{[^}]*\})", body[i:i+128])
+                if layout:
+                    i += layout.end()
+                    continue
+                # Running headers can include paragraph marks and #1 placeholders.
+                running = re.match(r"\\renewcommand\*?\s*\{\\(?:sub)*sectionmark\}\s*(?:\[1\]\s*)?(?=\{)",body[i:i+96])
+                if running:
+                    _, i = read_group(body, i + running.end())
+                    continue
+                if self.strict and (bad := unsupported.match(body, i)):
+                    raise ValueError(f"Normalize unsupported environment {bad[1]} in the LaTeX work copy.")
                 em = env_pat.match(body, i)
                 if em:
                     env = em.group(1)
                     end_tag = f"\\end{{{env}}}"
                     end_pos = body.find(end_tag, em.end())
+                    if end_pos == -1 and self.strict:
+                        raise ValueError(f"Missing {end_tag}")
                     if end_pos != -1:
                         flush_para()
                         inner = body[em.end() : end_pos]
@@ -917,6 +1008,10 @@ class TexToArxivHTML:
                             blocks.append(self.render_listing(inner))
                         elif env == "equation":
                             blocks.append(self.render_equation(inner))
+                        elif env == "equation*":
+                            math = self.expand_math_macros(inner.strip())
+                            blocks.append('<div class="eq-block"><div class="eq-body">$$'
+                                          + html.escape(math, quote=False) + '$$</div></div>')
                         elif env == "itemize":
                             blocks.append(self.render_list(inner, ordered=False))
                         elif env == "enumerate":
@@ -974,6 +1069,8 @@ class TexToArxivHTML:
                         hm = re.match(r"\\hypertarget\{([^}]+)\}\s*\{", title_raw.strip())
                         if hm:
                             ht_anchor = hm.group(1).strip()
+                            if not re.fullmatch(r"[\w.:-]+", ht_anchor):
+                                raise ValueError(f"Invalid heading anchor: {ht_anchor}")
                             inner_t, _ = read_group(title_raw.strip(), hm.end() - 1)
                             title_html = self.inline_to_html(inner_t)
                         else:
@@ -1050,6 +1147,8 @@ class TexToArxivHTML:
             if key in self.labels:
                 anchor, num = self.labels[key]
                 return f'<a href="#{anchor}">{html.escape(num)}</a>'
+            if self.strict:
+                raise ValueError(f"Unresolved LaTeX reference: {key}")
             return "?"
 
         html_body = re.sub(r"@@REF:([^@]+)@@", repl_ref, html_body)
@@ -1058,6 +1157,8 @@ class TexToArxivHTML:
         bib_items = []
         for idx, key in enumerate(self.cite_order, start=1):
             fields = self.bib.get(key)
+            if self.strict and not fields:
+                raise ValueError(f"Missing bibliography entry: {key}")
             text = format_bib_entry(fields) if fields else html.escape(key)
             bib_items.append(
                 f'<li class="bib-item" id="bib-{html.escape(key, quote=True)}">'
@@ -1088,22 +1189,27 @@ def compress_pdf(src_pdf: Path, dst_pdf: Path) -> None:
     subprocess.run(cmd, check=True)
 
 
-def load_all_bibtex(work_dir: Path, tex_source: str) -> dict[str, dict[str, str]]:
+def load_all_bibtex(work_dir: Path, tex_source: str, *, strict=False) -> dict[str, dict[str, str]]:
     """Auto-detect .bib files referenced by \\bibliography{...}, falling back to all *.bib in work_dir."""
     entries: dict[str, dict[str, str]] = {}
     bib_files: list[Path] = []
-    for m in re.finditer(r"\\bibliography\{([^}]+)\}", tex_source):
+    for m in re.finditer(r"\\bibliography\s*\{([^}]+)\}", tex_source):
         for name in m.group(1).split(","):
             name = name.strip()
             if not name:
                 continue
             cand = work_dir / (name if name.endswith(".bib") else f"{name}.bib")
+            if strict and not cand.is_file():
+                raise FileNotFoundError(f"Missing bibliography file: {cand}")
             if cand.is_file() and cand not in bib_files:
                 bib_files.append(cand)
-    if not bib_files:
+    if not bib_files and not strict:
         bib_files = sorted(work_dir.glob("*.bib"))
     for bf in bib_files:
-        entries.update(parse_bibtex(bf))
+        more = parse_bibtex(bf, strict=strict)
+        if strict and entries.keys() & more.keys():
+            raise ValueError(f"Duplicate BibTeX keys in {bf}: {sorted(entries.keys() & more.keys())}")
+        entries.update(more)
     return entries
 
 
@@ -1112,8 +1218,6 @@ def render_reader(*, slug: str, title: str, arxiv_url: str, pdf_filename: str,
     """Wrap the article verbatim so layout changes leave stored quote anchors intact."""
     toc_rows = ['<li><a class="toc-link toc-level-1" href="#title">标题与作者</a></li>']
     jumps = ""
-    if 'id="fig-1"' in article:
-        jumps += '<a href="#fig-1" class="hdr-link jump">图 1</a>'
     for item in toc:
         if "divider" in item:
             toc_rows.append(f'<li class="toc-divider">{html.escape(item["divider"])}</li>')
@@ -1158,7 +1262,6 @@ def render_reader(*, slug: str, title: str, arxiv_url: str, pdf_filename: str,
       <button id="settings-toggle" class="hdr-btn" title="阅读设置" aria-label="阅读设置" aria-expanded="false" aria-controls="settings">Aa</button>
       <button id="toggle-theme" class="hdr-btn" data-icon="moon" aria-label="夜间" title="夜间"></button>
       <span class="bar"></span>
-      <button id="toggle-marks" data-icon="marker" class="hdr-btn" aria-pressed="true" aria-label="高亮和旁注" title="隐藏高亮和旁注"></button>
       <button id="toggle-notes" data-icon="notes" class="hdr-btn" aria-pressed="false">笔记 <span id="notes-count-hdr">0</span></button>
     </div>
     <div id="progress"></div>
@@ -1244,7 +1347,7 @@ def render_reader(*, slug: str, title: str, arxiv_url: str, pdf_filename: str,
 """
 
 
-def update_catalog(manifest: dict, entry: dict, paper_dir: Path) -> None:
+def update_catalog(manifest: dict, entry: dict, paper_dir: Path, *, strict=False) -> None:
     """Record the first catalog addition once, preserving metadata on rebuild."""
     papers = manifest.setdefault("papers", [])
     slug = entry["id"]
@@ -1262,14 +1365,18 @@ def update_catalog(manifest: dict, entry: dict, paper_dir: Path) -> None:
         return
     pdf = paper_dir / Path(match["pdf_path"]).name
     if not pdf.is_file():
+        if strict:
+            raise FileNotFoundError(pdf)
         return
     cover = paper_dir / "assets" / "first-page"
-    if shutil.which("pdfinfo"):
+    if strict or shutil.which("pdfinfo"):
         info = subprocess.run(["pdfinfo", str(pdf)], text=True, capture_output=True)
         pages = re.search(r"^Pages:\s+(\d+)", info.stdout, re.MULTILINE)
+        if strict and (info.returncode or not pages or int(pages[1]) < 1):
+            raise ValueError(f"Cannot read PDF page count: {pdf.name} {info.stderr.strip()}")
         if pages:
             match["page_count"] = int(pages[1])
-    if shutil.which("pdftoppm"):
+    if strict or shutil.which("pdftoppm"):
         cover.parent.mkdir(parents=True, exist_ok=True)
         render = subprocess.run(["pdftoppm", "-scale-to", "510", "-singlefile",
                                  "-f", "1", "-l", "1", "-png", str(pdf)], stdout=subprocess.PIPE)
@@ -1277,32 +1384,96 @@ def update_catalog(manifest: dict, entry: dict, paper_dir: Path) -> None:
             with Image.open(io.BytesIO(render.stdout)) as im:
                 im.save(cover.with_suffix(".webp"), format="WEBP", quality=86, method=6)
             match["cover_path"] = f"papers/{slug}/assets/first-page.webp"
+        elif strict:
+            raise ValueError(f"Cannot render PDF cover: {pdf.name}")
+
+
+def _publish(staged: Path, repo: Path, backup: Path) -> None:
+    """Install only generated files, with the reader and then the catalog last."""
+    files = [p for p in staged.rglob("*") if p.is_file()]
+    files.sort(key=lambda p: (p.name == "papers.json", p.name == "index.html"))
+    installed = []
+    try:
+        for src in files:
+            relative = src.relative_to(staged)
+            dest = repo / relative
+            if dest.resolve() != dest:
+                raise ValueError(f"Refusing to overwrite a symbolic link: {dest}")
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            saved = None
+            if dest.exists():
+                if filecmp.cmp(src, dest, shallow=False):
+                    continue
+                saved = backup / relative
+                saved.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(dest, saved)
+            src.replace(dest)
+            installed.append((dest, saved))
+    except BaseException:
+        for dest, saved in reversed(installed):
+            if saved is None:
+                dest.unlink()
+            else:
+                saved.replace(dest)
+        raise
+
+
+@contextmanager
+def _catalog_lock(repo):
+    """Serialize read-modify-write across local builds without a tracked lockfile."""
+    if os.name != "posix":
+        yield
+        return
+    import fcntl
+    fd = os.open(repo, os.O_RDONLY)
+    try:
+        fcntl.flock(fd, fcntl.LOCK_EX)
+        yield
+    finally:
+        os.close(fd)
 
 
 def build_paper(args):
+    if not args.slug or Path(args.slug).name != args.slug or args.slug == "..":
+        raise ValueError(f"Expected a single paper directory name: {args.slug!r}")
+    repo = Path(args.papers_repo).resolve()
+    repo.mkdir(parents=True, exist_ok=True)
+    # Keep the live PDF, assets and catalog intact until all checks pass.
+    with _catalog_lock(repo), tempfile.TemporaryDirectory(prefix=".paper-build-", dir=repo) as temp:
+        staged = Path(temp) / "new"
+        conv = _render_paper(args, repo, staged)
+        _publish(staged, repo, Path(temp) / "backup")
+    print(f"Built {repo / 'papers' / args.slug / 'index.html'}")
+    print(f"Sections/TOC items: {len(conv.toc)} | Figures: {conv.fig_num} | Tables: {conv.tab_num} | Eqs: {conv.eq_num} | Refs: {len(conv.cite_order)}")
+
+
+def _render_paper(args, repo: Path, staged: Path) -> TexToArxivHTML:
     work_dir = Path(args.work_dir).resolve()
-    out_dir = Path(args.papers_repo).resolve() / "papers" / args.slug
+    live_dir = repo / "papers" / args.slug
+    out_dir = staged / "papers" / args.slug
     out_dir.mkdir(parents=True, exist_ok=True)
 
-    assets = AssetManager(work_dir, out_dir / "assets")
-    tmp_conv = TexToArxivHTML(work_dir, assets, {})
-    full_tex = tmp_conv.expand_inputs(work_dir / "main.tex")
-    bib = load_all_bibtex(work_dir, full_tex)
-    conv = TexToArxivHTML(work_dir, assets, bib)
+    strict = getattr(args, "require_reading_plan", False)
+    assets = AssetManager(work_dir, out_dir / "assets", strict=strict)
+    conv = TexToArxivHTML(work_dir, assets, {}, strict=strict)
+    full_tex = conv.expand_inputs(work_dir / "main.tex")
+    conv.bib = load_all_bibtex(work_dir, full_tex, strict=strict)
 
     bdoc = full_tex.find(r"\begin{document}")
     edoc = full_tex.rfind(r"\end{document}")
+    if bdoc < 0 or edoc <= bdoc:
+        raise ValueError(r"Expected \begin{document} and \end{document} in main.tex")
     body_tex = full_tex[bdoc + len(r"\begin{document}") : edoc]
 
     article_html = conv.parse_body(body_tex)
 
     # Convert logo if provided
     logo_html = ""
-    if args.logo and (work_dir / args.logo).is_file():
+    if args.logo and (strict or (work_dir / args.logo).is_file()):
         logo_html = assets.image(args.logo, 240, "Paper Logo", 'class="paper-logo"', quality=90)
 
     # Reuse the catalog entry when regenerating an existing reader.
-    manifest_path = Path(args.papers_repo).resolve() / "data" / "papers.json"
+    manifest_path = repo / "data" / "papers.json"
     if manifest_path.is_file():
         manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     else:
@@ -1311,27 +1482,32 @@ def build_paper(args):
             "papers": [],
         }
 
-    # Compress PDF if provided
+    previous = next((p for p in manifest["papers"] if p["id"] == args.slug), {})
+    if previous and re.sub(r"v\d+$", "", previous["arxiv_id"]) != re.sub(r"v\d+$", "", args.arxiv_id):
+        raise ValueError(f"Slug {args.slug} already belongs to arXiv:{previous['arxiv_id']}")
+    if (strict and re.match(r"https?://(?:www\.)?arxiv\.org/", args.arxiv_url)
+            and args.arxiv_url != "https://arxiv.org/abs/" + args.arxiv_id):
+        raise ValueError("arXiv ID does not match the abstract URL")
+    saved = Path(previous.get("pdf_path") or "").name
     pdf_filename = ""
-    if args.pdf and Path(args.pdf).is_file():
-        src_pdf = Path(args.pdf).resolve()
+    if args.pdf or saved:
+        src_pdf = Path(args.pdf).resolve() if args.pdf else live_dir / saved
+        if not src_pdf.is_file():
+            raise FileNotFoundError(f"Missing PDF: {src_pdf}")
         pdf_filename = src_pdf.name
-        if src_pdf != (out_dir / pdf_filename).resolve():
+        if src_pdf == live_dir / pdf_filename:
+            shutil.copy2(src_pdf, out_dir / pdf_filename)
+        else:
             compress_pdf(src_pdf, out_dir / pdf_filename)
-    else:
-        previous = next((p for p in manifest["papers"] if p["id"] == args.slug), {})
-        saved = Path(previous.get("pdf_path") or "").name
-        if saved and (out_dir / saved).is_file():
-            pdf_filename = saved
 
-    cats = [c.strip() for c in args.categories.split(",") if c.strip()]
+    cats = (previous.get("categories", []) if args.categories is None else
+            [c.strip() for c in args.categories.split(",") if c.strip()])
     cat_chips = "".join(f'<span class="cat-chip">{html.escape(c)}</span>' for c in cats)
 
     title_zh_rendered = conv.inline_to_html(args.title_zh_tex)
     footer_license_suffix = "协议" if args.license_label.endswith("许可") else " 许可协议"
     article = f"""        <header class="paper-title-block" id="title">
-          <div class="paper-title-row">
-            {logo_html}
+          <div class="paper-title-row">{logo_html}
             <div>
               <h1 class="paper-title">{title_zh_rendered}</h1>
               <p class="paper-subtitle-en">{html.escape(args.title_en)}</p>
@@ -1357,6 +1533,14 @@ def build_paper(args):
         slug=args.slug, title=args.title_zh_plain, arxiv_url=args.arxiv_url,
         pdf_filename=pdf_filename, toc=conv.toc, article=article,
     )
+    if __package__:
+        from .reader_features import prepare_reader
+    else:
+        from reader_features import prepare_reader
+    plan = getattr(args, "reading_plan", None) or (work_dir/"reading.json" if (work_dir/"reading.json").is_file() else None)
+    if not plan and (live_dir / "reading.json").is_file():
+        shutil.copy2(live_dir / "reading.json", out_dir / "reading.json")
+    page_html = prepare_reader(page_html, out_dir, pdf_filename, conv.bib, plan, require=strict)
     (out_dir / "index.html").write_text(page_html, encoding="utf-8")
 
     entry = {
@@ -1376,12 +1560,12 @@ def build_paper(args):
         entry["display_title"] = args.display_title
     if getattr(args, "overview", None):
         entry["overview"] = args.overview
-    update_catalog(manifest, entry, out_dir)
+    update_catalog(manifest, entry, out_dir, strict=strict)
+    manifest_path = staged / "data" / "papers.json"
     manifest_path.parent.mkdir(parents=True, exist_ok=True)
     manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
-    print(f"Built {out_dir / 'index.html'}")
-    print(f"Sections/TOC items: {len(conv.toc)} | Figures: {conv.fig_num} | Tables: {conv.tab_num} | Eqs: {conv.eq_num} | Refs: {len(conv.cite_order)}")
+    return conv
 
 
 def main():
@@ -1393,7 +1577,7 @@ def main():
     p.add_argument("--arxiv-url", required=True)
     p.add_argument("--arxiv-date", required=True)
     p.add_argument("--translated-date", required=True)
-    p.add_argument("--categories", default="")
+    p.add_argument("--categories", help="Comma-separated categories. Omit to retain the existing selection.")
     p.add_argument("--title-zh-tex", required=True)
     p.add_argument("--title-zh-plain", required=True)
     p.add_argument("--title-en", required=True)
@@ -1403,6 +1587,8 @@ def main():
     p.add_argument("--summary", required=True)
     p.add_argument("--display-title", help="Optional short title for the library")
     p.add_argument("--overview", help="Optional short summary for the library")
+    p.add_argument("--reading-plan", help="Agent-reviewed reading.json containing ranked references, verified arXiv links and table units")
+    p.add_argument("--require-reading-plan", action="store_true", help="Check curated references and PDF before emitting a release page")
     p.add_argument("--logo", default="")
     p.add_argument("--website", default="")
     p.add_argument("--code-url", default="")

@@ -4,7 +4,7 @@
   const all = (q, scope = document) => Array.from(scope.querySelectorAll(q));
   const root = document.documentElement, body = document.body;
   const article = $('paper-content'), paperId = body.dataset.paperId;
-  const blocked = 'script, style, .katex, .paper-listing, button';
+  const blocked = 'script, style, .katex, .metric-value, .paper-listing, button';
   const legacyKey = 'papers:notes:v1:' + paperId;
   const itemPrefix = 'papers:notes:v2:' + paperId + ':item:';
   function read(key) {
@@ -121,9 +121,11 @@
   function setMarks(on) {
     marksVisible=on;
     body.dataset.marks=on?'on':'off';
-    const btn=icon($('toggle-marks'),on?'marker':'off');
-    btn.title=on?'隐藏高亮和旁注':'显示高亮和旁注';
-    pressed(btn,on);
+    if($('toggle-marks')) {
+      const btn=icon($('toggle-marks'),on?'marker':'off');
+      btn.title=on?'隐藏高亮和旁注':'显示高亮和旁注';
+      pressed(btn,on);
+    }
     updateMarkControls();
     if (on) {
       positionNotes();
@@ -139,7 +141,7 @@
   $('close-toc').onclick=()=>setToc(false);
   $('toggle-notes').onclick=()=>setNotes(body.dataset.notes!=='open');
   $('close-notes').onclick=()=>setNotes(false);
-  $('toggle-marks').onclick=()=>setMarks(!marksVisible);
+  if($('toggle-marks')) $('toggle-marks').onclick=()=>setMarks(!marksVisible);
   // Keep the word under the reading line in view when the type changes.
   function bookmark() {
     const x=innerWidth/2, y=124;
@@ -184,9 +186,28 @@
   ['leading','measure','spacing'].forEach(k=>$(k).oninput=()=>changeLayout({[k]:Number($(k).value)}));
   $('reset-settings').onclick=()=>changeLayout();
   applyLayout();
-  /* ── KaTeX Math Rendering (runs BEFORE highlights so text offsets stay stable) ── */
-  if (typeof window.renderMathInElement === 'function') {
-    window.renderMathInElement(article, {
+  // Keep collapsed appendices out of the initial KaTeX pass. A saved quote
+  // needs the canonical text of the whole paper, including hidden material.
+  const pendingMath = new Set();
+  function typesetAppendix(node) {
+    const section=node.closest('.app-body');
+    if(section && pendingMath.delete(section)) typeset(section);
+  }
+  function finishMath() {
+    for(const section of pendingMath) typesetAppendix(section);
+  }
+  function typeset(node) {
+    // These cells already use the table's tabular numerals and bold weights.
+    // Avoid allocating a math tree for a single plain percentage score.
+    for(const cell of node.querySelectorAll('td.metric')) {
+      if(cell.childElementCount)continue;
+      const score=cell.textContent.match(/^\$(?:\\mathbf\{(\d+(?:\.\d+)?)\}|(\d+(?:\.\d+)?))\$$/);
+      if(!score)continue;
+      cell.classList.add('metric-value');
+      cell.textContent=score[1]||score[2];
+    }
+    window.renderMathInElement(node, {
+      ignoredClasses:['app-body','metric-value','katex'],
       delimiters: [
         { left: '$$', right: '$$', display: true },
         { left: '\\[', right: '\\]', display: true },
@@ -198,15 +219,26 @@
       ignoredTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code']
     });
   }
+  if (typeof window.renderMathInElement === 'function') {
+    typeset(article);
+    for(const section of article.querySelectorAll('.app-body'))pendingMath.add(section);
+    if(pendingMath.size) {
+      const visibleMath=()=>{for(const section of pendingMath)if(!section.hidden)typesetAppendix(section)};
+      visibleMath();
+      article.addEventListener('paperfold',visibleMath);
+      window.addEventListener('beforeprint',finishMath);
+      if(window.paperNavigation)window.paperNavigation.typeset=typesetAppendix;
+    }
+  }
 
   /* ── Citation Hover Preview ─────────────────────────────────────────── */
+  const fragment=hash=>window.paperNavigation?.target(hash)||$(hash.slice(1));
   const bibPop = $('bib-popover');
   if (bibPop) {
     article.addEventListener('mouseover', ev => {
       const link = ev.target.closest('a.cite-link');
       if (!link) return;
-      const targetId = link.getAttribute('href')?.slice(1);
-      const bibEl = targetId && document.getElementById(targetId);
+      const bibEl = fragment(link.hash);
       if (!bibEl) return;
       bibPop.textContent = bibEl.querySelector('.bib-text')?.textContent || bibEl.textContent;
       bibPop.hidden = false;
@@ -223,7 +255,7 @@
 
   /* ── Image Click-to-Zoom Lightbox ───────────────────────────────────── */
   const lightbox = $('img-lightbox');
-  if (lightbox) {
+  if (lightbox && !lightbox.classList.contains('viewer')) {
     article.querySelectorAll('.paper-figure img').forEach(img => {
       img.addEventListener('click', () => {
         $('lightbox-img').src = img.currentSrc || img.src;
@@ -243,14 +275,15 @@
   let textMap=null;
   function buildTextMap() {
     if (textMap) return textMap;
+    finishMath();
     const byNode = new WeakMap();
     const nodes = [];
     let text = '';
-    const walker = document.createTreeWalker(article, NodeFilter.SHOW_TEXT, {
+    const walker = document.createTreeWalker(article, NodeFilter.SHOW_ELEMENT|NodeFilter.SHOW_TEXT, {
       acceptNode: node => {
-        if (!node.data) return NodeFilter.FILTER_REJECT;
-        if (node.parentElement && node.parentElement.closest(blocked)) return NodeFilter.FILTER_REJECT;
-        return NodeFilter.FILTER_ACCEPT;
+        if(node.nodeType===Node.ELEMENT_NODE)
+          return node.matches(blocked)?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_SKIP;
+        return node.data?NodeFilter.FILTER_ACCEPT:NodeFilter.FILTER_REJECT;
       }
     });
     while (walker.nextNode()) {
@@ -290,7 +323,7 @@
   let group=null, current=null, scheduled=false;
   const targets=[];
   for (const a of all('#toc-list a')) {
-    const target=$(a.hash.slice(1));
+    const target=fragment(a.hash);
     if (!target) continue;
     const label=a.textContent.trim();
     if (!group || a.matches('.toc-level-1')) {
@@ -303,15 +336,14 @@
   const groups=[...new Set(targets.map(i=>i.group))];
   // A short, keyboard-accessible chapter index. The full outline is still in the toolbar.
   const appendix=toc.querySelector('.toc-divider');
-  const appendixItems=[];
-  for(let li=appendix?.nextElementSibling;li;li=li.nextElementSibling) appendixItems.push(li);
-  const inAppendix=g=>appendixItems.includes(g.link.parentElement);
+  const inAppendix=g=>!!appendix && /^#app-[A-Z]+$/.test(g.link.hash);
+  const appendixItems=targets.filter(t=>inAppendix(t.group)).map(t=>t.a.parentElement);
   let toAppendix;
   for (const g of groups) {
     if (inAppendix(g) && toAppendix) continue;
     const mini=el('a','chapter-link');
     const label=inAppendix(g)?'附录':targets.find(t=>t.a===g.link).label;
-    mini.href=g.link.hash;
+    mini.href=inAppendix(g)&&$('appendices')?'#appendices':g.link.hash;
     mini.setAttribute('aria-label',label);
     mini.append(el('span','',label));
     quickNav.append(mini);
@@ -345,14 +377,28 @@
   }
   // The outline follows document order. Read live positions so late fonts and
   // figures cannot invalidate the active chapter.
+  let visibleTargets=targets.filter(t=>!t.target.closest('[hidden]'));
+  const appendixStart=$('appendices'), firstAppendix=targets.find(t=>inAppendix(t.group));
+  article.addEventListener('paperfold',()=>{
+    visibleTargets=targets.filter(t=>!t.target.closest('[hidden]'));
+    positionNotes();
+    syncToc(true);
+  });
   function currentSection() {
+    const targets=visibleTargets;
     let low=0, high=targets.length;
     while (low<high) {
       const mid=(low+high)>>>1;
       if (targets[mid].target.getBoundingClientRect().top<=132) low=mid+1;
       else high=mid;
     }
-    return targets[Math.max(0,low-1)];
+    const found=targets[Math.max(0,low-1)];
+    if(appendixStart && firstAppendix && found &&
+       (found.target.compareDocumentPosition(appendixStart)&Node.DOCUMENT_POSITION_FOLLOWING) &&
+       (appendixStart.getBoundingClientRect().top<=132 || scrollY+innerHeight>=root.scrollHeight-1)) {
+      return firstAppendix;
+    }
+    return found;
   }
   const progress=$('progress');
   progress.style.width='100%';
@@ -441,9 +487,13 @@
       hits.push({...pos,n});resolvedPos.set(n.id,pos);
     }
     if (hits.length) textMap=null;
+    let cursor=map.nodes.length-1;
     for (const {n,start,end} of hits.sort((a,b)=>b.start-a.start)) {
       const parts=[];
-      for (let i=map.nodes.length-1;i>=0;i--) {
+      // Ranges are disjoint and descending. Revisit a split text node only
+      // when the next quote might also begin in that node.
+      while(cursor>=0 && map.nodes[cursor].start>=end)cursor--;
+      for (let i=cursor;i>=0;i--) {
         const entry=map.nodes[i];
         if(entry.end<=start) break;
         if(entry.start>=end) continue;
@@ -470,6 +520,10 @@
     if(!n.anchor) return '整篇';
     const mark=markEl(n.id);
     if(!mark) return '未定位';
+    const bib=mark.closest('.bib-item');
+    if (bib) return '参考文献 '+bib.querySelector('.bib-num').textContent;
+    const table=mark.closest('.paper-table-block');
+    if (table) return table.querySelector('.plate-no')?.textContent.replace(/[：:]$/,'')||'表格';
     const fig=mark.closest('figure');
     if(fig) return fig.querySelector('figcaption strong')?.textContent.replace(/[：:]$/,'')||'插图';
     return targets.findLast(t=>!!(t.target.compareDocumentPosition(mark)&Node.DOCUMENT_POSITION_FOLLOWING))?.label||'标题';
@@ -477,7 +531,10 @@
   function positionNotes() {
     if(!margins.firstElementChild || !margins.offsetWidth) return;
     const top=margins.getBoundingClientRect().top;
-    const positions=all('.margin-note',margins).map(b=>({
+    const positions=all('.margin-note',margins).filter(b=>{
+      b.hidden=!!markEl(b.dataset.noteId)?.closest('[hidden]');
+      return !b.hidden;
+    }).map(b=>({
       b,y:(anchorLine(b.dataset.noteId)?.center??markEl(b.dataset.noteId).getBoundingClientRect().top)-top-10,h:b.offsetHeight
     }));
     let min=0;
@@ -662,6 +719,7 @@
     if(jump) {
       setMarks(true);
       const mark=markEl(id);
+      if(mark) window.paperNavigation?.reveal(mark);
       if(mark) mark.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
       else toast('未找到对应原文');
     }
@@ -852,7 +910,7 @@
     if(dirty()){e.preventDefault();e.returnValue=''}
   });
   document.addEventListener('keydown',e=>{
-    if(e.key==='Escape'&&!$('img-lightbox').open){
+    if(e.key==='Escape'&&!$('img-lightbox').open&&$('plate-index')?.getAttribute('aria-expanded')!=='true'){
       if(!popup.hidden) {hidePopup();getSelection().removeAllRanges()}
       else if(!$('settings').hidden) toggleSettings(false);
       else if(body.dataset.notes==='open') setNotes(false);

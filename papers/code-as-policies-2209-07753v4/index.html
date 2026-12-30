@@ -1,0 +1,1018 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Code as Policies（代码即策略）：用于具身控制的语言模型程序 · ZA-Papers</title>
+  <link rel="icon" type="image/svg+xml" href="../../assets/logo.svg">
+  <link rel="stylesheet" href="../../assets/vendor/katex/katex.min.css">
+  <link rel="stylesheet" href="../../assets/reader.css">
+  <link rel="stylesheet" href="../../assets/reading.css">
+  <script defer src="../../assets/vendor/katex/katex.min.js"></script>
+  <script defer src="../../assets/vendor/katex/auto-render.min.js"></script>
+  <script defer src="../../assets/navigation.js"></script>
+  <script defer src="../../assets/plates.js"></script>
+  <script defer src="../../assets/reading.js"></script>
+<link rel="stylesheet" href="../../assets/plates.css">
+  <link rel="stylesheet" href="../../assets/navigation.css">
+  </head>
+<body data-paper-id="code-as-policies-2209-07753v4" data-toc="collapsed" data-notes="closed">
+  <header class="arxiv-header">
+    <div class="header-left">
+      <a class="brand-link" href="../../" title="ZA-Papers 论文库">
+        <img class="brand-icon" src="../../assets/logo.svg" width="26" height="26" alt=""><span>ZA-Papers</span>
+      </a>
+      <span class="bar"></span>
+      <button id="toggle-toc" class="hdr-btn" data-icon="toc" aria-pressed="false" aria-controls="toc-list" title="目录">目录</button><button type="button" id="plate-index" class="hdr-btn" popovertarget="plate-menu" aria-controls="plate-menu" aria-expanded="false">
+        <svg class="ico" viewbox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"></rect>
+        <path d="m3 16 5-5 4 4 3-3 6 6"></path><circle cx="15" cy="8.5" r="1.5"></circle></svg>图表</button>
+      <a href="#sec-1" class="hdr-link jump">引言</a>
+    </div>
+    <div class="header-right">
+      <button id="settings-toggle" class="hdr-btn" title="阅读设置" aria-label="阅读设置" aria-expanded="false" aria-controls="settings">Aa</button>
+      <button id="toggle-theme" class="hdr-btn" data-icon="moon" aria-label="夜间" title="夜间"></button>
+      <span class="bar"></span>
+      <button id="toggle-notes" data-icon="notes" class="hdr-btn" aria-pressed="false">笔记 <span id="notes-count-hdr">0</span></button>
+    </div>
+    <div id="progress"></div>
+    <section id="settings" aria-label="阅读设置" hidden>
+      <div class="settings-title"><b>阅读设置</b><button id="reset-settings">恢复默认</button></div>
+      <div class="setting"><label>字号</label><div class="choices" role="group" aria-label="字号">
+        <button data-font="sm">小</button><button data-font="md">中</button><button data-font="lg">大</button></div></div>
+      <div class="setting"><label for="leading">行高</label><input type="range" id="leading" min="1.5" max="2.2" step="0.05"><output for="leading" id="lh"></output></div>
+      <div class="setting"><label for="measure">行宽</label><input type="range" id="measure" min="30" max="42" step="1"><output for="measure" id="em"></output></div>
+      <div class="setting"><label for="spacing">段距</label><input type="range" id="spacing" min="0.5" max="2" step="0.05"><output for="spacing" id="gap"></output></div>
+      <div id="metrics"></div>
+      <div class="sources"><a href="CodeAsPolicies-2209.07753v4-ZH.pdf" target="_blank" rel="noopener noreferrer" data-icon="file">中文 PDF</a><a href="https://arxiv.org/abs/2209.07753v4" target="_blank" rel="noopener noreferrer" data-icon="external">arXiv</a></div>
+    </section>
+  </header>
+
+  <div class="reader-shell">
+    <aside class="toc-rail" aria-label="论文章节目录">
+      <div class="toc-header"><span>论文目录</span>
+        <button class="tool" type="button" id="close-toc" title="收起目录" aria-label="收起目录" data-icon="left"></button>
+      </div>
+      <ul id="toc-list" class="toc-list">
+        <li><a class="toc-link toc-level-1" href="#title">标题与作者</a></li><li><a class="toc-link toc-level-1" href="#sec-abstract">摘要</a></li><li><a class="toc-link toc-level-1" href="#sec-1">1. 引言</a></li><li><a class="toc-link toc-level-1" href="#sec-2">2. 相关工作</a></li><li><a class="toc-link toc-level-3" href="#para-2-0-1">通过语言控制机器人</a></li><li><a class="toc-link toc-level-3" href="#para-2-0-2">大语言模型</a></li><li><a class="toc-link toc-level-3" href="#para-2-0-3">代码生成</a></li><li><a class="toc-link toc-level-1" href="#sec-3">3. 方法</a></li><li><a class="toc-link toc-level-2" href="#sub-3-1">3.1 为语言模型程序设计提示</a></li><li><a class="toc-link toc-level-2" href="#sub-3-2">3.2 低层语言模型程序示例</a></li><li><a class="toc-link toc-level-2" href="#sub-3-3">3.3 高层语言模型程序示例</a></li><li><a class="toc-link toc-level-2" href="#sub-3-4">3.4 用语言模型程序作为策略</a></li><li><a class="toc-link toc-level-1" href="#sec-4">4. 实验</a></li><li><a class="toc-link toc-level-2" href="#sub-4-1">4.1 代码生成基准上的分层 LMP</a></li><li><a class="toc-link toc-level-2" href="#sub-4-2">4.2 CaP：通过生成航点绘制图形</a></li><li><a class="toc-link toc-level-2" href="#sub-4-3">4.3 CaP：桌面操作的抓放策略</a></li><li><a class="toc-link toc-level-2" href="#sub-4-4">4.4 CaP：桌面操作仿真评估</a></li><li><a class="toc-link toc-level-2" href="#sub-4-5">4.5 CaP：移动机器人导航与操作</a></li><li><a class="toc-link toc-level-1" href="#sec-5">5. 讨论与局限</a></li><li><a class="toc-link toc-level-1" href="#sec-unnum-1">致谢</a></li><li><a class="toc-link toc-level-1" href="#sec-references">参考文献</a></li><li class="toc-divider">附录</li><li><a class="toc-link toc-level-1" href="#app-A">附录 A · 提示工程</a></li><li><a class="toc-link toc-level-1" href="#app-B">附录 B · 方法部分使用的提示</a></li><li><a class="toc-link toc-level-2" href="#sub-B-1">B.1 基于语言的推理</a></li><li><a class="toc-link toc-level-2" href="#sub-B-2">B.2 第一方库</a></li><li><a class="toc-link toc-level-2" href="#sub-B-3">B.3 结合语言推理、第三方库和第一方库</a></li><li><a class="toc-link toc-level-2" href="#sub-B-4">B.4 LMP 可以组合使用</a></li><li><a class="toc-link toc-level-2" href="#sub-B-5">B.5 parse_obj 的提示（parse_obj prompt）</a></li><li><a class="toc-link toc-level-1" href="#app-C">附录 C · 代码推理与自然语言推理的比较（Reasoning with Code vs. Natural Language）</a></li><li><a class="toc-link toc-level-1" href="#app-D">附录 D · HumanEval 代码生成的补充结果</a></li><li><a class="toc-link toc-level-1" href="#app-E">附录 E · 机器人代码生成基准</a></li><li><a class="toc-link toc-level-2" href="#sub-E-1">E.1 示例问题</a></li><li><a class="toc-link toc-level-2" href="#sub-E-2">E.2 泛化分析</a></li><li><a class="toc-link toc-level-1" href="#app-F">附录 F · CaP：简单任务的反应式控制器</a></li><li><a class="toc-link toc-level-1" href="#app-G">附录 G · 视觉语言模型</a></li><li><a class="toc-link toc-level-1" href="#app-H">附录 H · 白板绘图</a></li><li><a class="toc-link toc-level-1" href="#app-I">附录 I · 真实世界中的桌面操作</a></li><li><a class="toc-link toc-level-1" href="#app-J">附录 J · 移动机器人</a></li><li><a class="toc-link toc-level-1" href="#app-K">附录 K · 桌面操作仿真评估</a></li><li><a class="toc-link toc-level-1" href="#app-L">附录 L · 大语言模型的其他能力</a></li><li><a class="toc-link toc-level-1" href="#app-M">附录 M · 跨本体示例</a></li>
+      </ul>
+      <div class="sources"><a href="CodeAsPolicies-2209.07753v4-ZH.pdf" target="_blank" rel="noopener noreferrer" data-icon="file">中文 PDF</a><a href="https://arxiv.org/abs/2209.07753v4" target="_blank" rel="noopener noreferrer" data-icon="external">arXiv</a></div>
+    </aside>
+
+    <main class="paper-main">
+      <article id="paper-content" class="paper-article">
+        <header class="paper-title-block" id="title">
+          <div class="paper-title-row">
+            <div>
+              <h1 class="paper-title">代码即策略：用于具身控制的语言模型程序</h1>
+              <p class="paper-subtitle-en">Code as Policies: Language Model Programs for Embodied Control</p>
+            </div>
+          </div>
+          <div class="paper-authors">Jacky Liang, Wenlong Huang, Fei Xia, Peng Xu, Karol Hausman, Brian Ichter, Pete Florence, Andy Zeng</div>
+          <div class="paper-affiliations"><a href="https://g.co/robotics" target="_blank" rel="noopener noreferrer">Robotics at Google</a></div>
+          <div class="paper-meta-strip">
+            <span class="cat-chip">RUA</span>
+            <span>版本：<a href="https://arxiv.org/abs/2209.07753v4" target="_blank" rel="noopener noreferrer">arXiv:2209.07753v4</a>（2023-05-25）</span>
+            <span>项目主页：<a href="https://code-as-policies.github.io/" target="_blank" rel="noopener noreferrer">https://code-as-policies.github.io/</a></span>
+            <span>代码：<a href="https://github.com/google-research/google-research/tree/master/code_as_policies" target="_blank" rel="noopener noreferrer">https://github.com/google-research/google-research/tree/master/code_as_policies</a></span>
+            <span>许可：<a href="https://arxiv.org/licenses/nonexclusive-distrib/1.0/" target="_blank" rel="noopener noreferrer">arXiv 永久非独占分发许可</a></span>
+          </div>
+        </header>
+
+        <section class="paper-abstract" id="sec-abstract">
+  <h2>摘 要</h2>
+  <p>已有研究表明，经过<span class="kw-en">code completion</span>（代码补全）训练的<span class="kw-en">large language models</span>（大语言模型，LLM） 可以根据文档字符串合成简单的 Python 程序 [<a class="cite-link" href="#bib-chen2021evaluating">1</a>]。我们发现，给定自然语言指令，这类能写代码的 LLM 也可以用来编写机器人策略代码。具体而言，策略代码可以用函数或反馈循环处理感知模块的输出（例如目标检测器的输出 [<a class="cite-link" href="#bib-kamath2021mdetr">2</a>, <a class="cite-link" href="#bib-gu2021open">3</a>]），并为<span class="kw-en">control primitives</span>（控制原语）的 API 设置参数。通过<span class="kw-en">few-shot prompting</span>（少样本提示），输入几条写成注释的示例指令，每条指令后附上相应的策略代码，LLM 就能接收新指令，自主重新组合 API 调用，为每条新指令生成相应的策略代码。通过串联经典的逻辑结构，并调用 NumPy、Shapely 等第三方库进行运算，LLM 编写的机器人策略能够（i）进行空间几何推理，（ii）泛化到新指令，（iii）根据上下文将“快一点”等模糊描述转化为速度之类的精确数值，表现出<span class="kw-en">behavioral commonsense</span>（行为常识）。本文提出<span class="kw-en">Code as Policies</span>（代码即策略）。我们从机器人的角度来组织语言模型生成的程序（LMP），使之既能表示<span class="kw-en">reactive policies</span>（反应式策略）（如阻抗控制器），也能表示基于<span class="kw-en">waypoints</span>（航点）的策略（如基于视觉的抓放和基于轨迹的控制）。我们在多个真实机器人平台上演示了这些策略。方法的核心是通过提示引导模型进行<span class="kw-en">hierarchical code generation</span>（分层代码生成），即递归地为尚未定义的函数补写定义。这样既能生成更复杂的代码，也刷新了当时的最佳成绩，在 HumanEval [<a class="cite-link" href="#bib-chen2021evaluating">1</a>] 基准上解出了 39.8% 的问题。代码和视频见<a href="https://code-as-policies.github.io/" target="_blank" rel="noopener noreferrer">项目主页</a>。</p>
+</section>
+
+<h2 id="sec-1"><span class="sec-num">1</span>引言<span class="en-title">（Introduction）</span></h2>
+
+<p id="passage-4">机器人要使用语言，就需要让语言与具体情境相联系，使语言能指向物理世界，从而把词语、感知结果与动作联系起来 [<a class="cite-link" href="#bib-tellex2020robots">4</a>]。经典方法通过词法分析提取语义表示，用它指导策略，实现<span class="kw-en">language grounding</span>（语言落地） [<a class="cite-link" href="#bib-winograd1971procedures">5</a>, <a class="cite-link" href="#bib-dzifcak2009and">6</a>, <a class="cite-link" href="#bib-artzi2013weakly">7</a>]，但这类方法往往难以处理未见过的指令。较新的方法端到端地学习这种对应关系，直接从语言映射到动作 [<a class="cite-link" href="#bib-lynch2020language">8</a>, <a class="cite-link" href="#bib-jang2022bc">9</a>, <a class="cite-link" href="#bib-mees2022calvin">10</a>]，却需要大量训练数据，而在真实机器人上获取这些数据可能代价高昂。</p>
+
+<p id="passage-5">与此同时，自然语言处理领域的最新进展表明，在互联网规模的数据上预训练的 LLM [<a class="cite-link" href="#bib-chowdhery2022palm">11</a>, <a class="cite-link" href="#bib-brown2020language">12</a>, <a class="cite-link" href="#bib-zhang2022opt">13</a>] 已具备一些可以直接使用的能力 [<a class="cite-link" href="#bib-huang2022language">14</a>, <a class="cite-link" href="#bib-kojima2022large">15</a>, <a class="cite-link" href="#bib-zeng2022socratic">16</a>]。例如，使用语言的机器人可以根据自然语言指令规划一系列步骤 [<a class="cite-link" href="#bib-zeng2022socratic">16</a>, <a class="cite-link" href="#bib-ahn2022can">17</a>, <a class="cite-link" href="#bib-huang2022inner">18</a>]，无须额外微调模型。在一组固定的技能中，可以利用价值函数判断机器人实际具备哪些<span class="kw-en">affordances</span>（可供性），使规划出的步骤与机器人的实际能力相符。这些技能就是用<span class="kw-en">behavior cloning</span>（行为克隆）或<span class="kw-en">reinforcement learning</span>（强化学习）预训练的策略 [<a class="cite-link" href="#bib-florence2022implicit">19</a>, <a class="cite-link" href="#bib-zeng2019learning">20</a>, <a class="cite-link" href="#bib-kalashnikov2018scalable">21</a>]。</p>
+
+<p id="passage-6">这种抽象很有前景，但它使 LLM 无法直接影响<span class="kw-en">perception-action feedback loop</span>（感知与动作之间的反馈回路），因而难以在以下三个方面让语言落地。（i）当感知结果和动作相同时，难以泛化到不同的反馈方式。例如，从“把苹果放在橙子上”变成“<em>看见橙子时</em>把苹果放下”。（ii）难以在控制中表达常识性先验，例如“移动得<em>快一点</em>”“推得<em>用力一点</em>”。（iii）难以理解空间关系，例如“把苹果<em>往左移一点</em>”。因此，每加入一项新技能或一种新的语言落地方式，都需要额外的数据和重新训练。数据负担依然存在，只是转移到了技能习得阶段。由此我们想问，除了规划一系列技能，LLM 还能怎样用于机器人？</p>
+
+<figure class="paper-figure" id="fig-1">
+<img src="assets/ims_teaser_v3.webp" alt="图 1" loading="eager" fetchpriority="high" width="1600" height="1042">
+<figcaption><span class="plate-head"><strong class="plate-no">图 1<span class="plate-punct">：</span></strong><span id="fig-1-title" class="plate-title"><strong>从自然语言指令生成机器人策略代码<span class="plate-punct">。</span></strong></span><span class="plate-tools"><button type="button" class="plate-open" title="放大并对照原文" aria-haspopup="dialog" aria-label="放大图 1并对照原文"><svg viewBox="0 0 24 24" class="ico" aria-hidden="true"><path d="M4 10V4h6m4 0h6v6M4 14v6h6m4 0h6v-6"></path></svg>放大</button></span></span><span class="plate-desc">通过少样本提示给出示例后，机器人可以借助能写代码的 LLM 将自然语言指令转成策略代码。这些代码可以处理感知输出，为控制原语设置参数，递归地为尚未定义的函数生成代码，并泛化到新任务。</span></figcaption>
+</figure>
+
+<figure class="paper-figure" id="fig-2">
+<img src="assets/ims_overview_v2.webp" alt="图 2" loading="lazy" decoding="async" width="1600" height="440">
+<figcaption><span class="plate-head"><strong class="plate-no">图 2<span class="plate-punct">：</span></strong><span id="fig-2-title" class="plate-title"><strong>Code as Policies 能在不同领域、不同机器人上遵循自然语言指令<span class="plate-punct">。</span></strong></span><span class="plate-tools"><button type="button" class="plate-open" title="放大并对照原文" aria-haspopup="dialog" aria-label="放大图 2并对照原文"><svg viewBox="0 0 24 24" class="ico" aria-hidden="true"><path d="M4 10V4h6m4 0h6v6M4 14v6h6m4 0h6v-6"></path></svg>放大</button></span></span><span class="plate-desc">图中展示了（a）和（b）桌面操作、（c）二维图形绘制，以及（d）Everyday Robots 的机器人在厨房里执行移动操作。借助现成的模型和少样本提示，无须额外训练，我们的方法就能让机器人进行空间几何推理、解析物体关系并组合出多步行为。完整视频和更多任务见<a href="https://code-as-policies.github.io/" target="_blank" rel="noopener noreferrer">项目主页</a>。</span></figcaption>
+</figure>
+
+<p id="passage-9">我们发现，能<em>写代码</em>的 LLM [<a class="cite-link" href="#bib-chen2021evaluating">1</a>, <a class="cite-link" href="#bib-chowdhery2022palm">11</a>, <a class="cite-link" href="#bib-ouyang2022training">22</a>] 可以更进一步，善于协调规划、策略逻辑和控制。研究已表明，经过代码补全训练的 LLM 能根据文档字符串合成 Python 程序。我们发现，把自然语言指令写成注释后，这些模型也能根据指令编写机器人策略代码。策略代码可以用函数或反馈循环处理感知输出，例如<span class="kw-en">open-vocabulary object detectors</span>（开放词汇目标检测器） [<a class="cite-link" href="#bib-kamath2021mdetr">2</a>, <a class="cite-link" href="#bib-gu2021open">3</a>] 的输出，并为控制原语 API 设置参数（见<a href="#fig-1" class="plate-ref" aria-haspopup="dialog">图 1</a>）。用少样本提示给出几条语言指令及相应的策略代码后，LLM 就能接收新指令，自主重组 API 调用，生成相应的新策略代码。在下面的例子中，前一条指令是“如果看到橙子，就后退”，新指令是“向右移动，直到看到苹果”。原稿以灰色表示示例，绿色表示新指令，高亮表示生成的代码。</p>
+
+<pre class="paper-listing" id="passage-10"><code># if you see an orange, move backwards.
+if detect_object("orange"):
+    robot.set_velocity(x=-0.1, y=0, z=0)
+# move rightwards until you see the apple.
+while not detect_object("apple"):
+    robot.set_velocity(x=0, y=0.1, z=0)</code></pre>
+
+<p id="passage-11">能写代码的模型可以表达多种算术运算，还能表达由语言规定的反馈循环。它们能够泛化到新指令。由于训练时读过数十亿行代码和注释，这些模型还能根据上下文，把“快一点”“往左”等含糊描述转化为速度等精确数值，表现出行为常识。比如，“再做一次，不过快一点，往左走，目标换成香蕉”。</p>
+
+<pre class="paper-listing" id="passage-12"><code># do it again but faster, to the left, and with a banana.
+while not detect_object("banana"):
+    robot.set_velocity(x=0, y=-0.2, z=0)</code></pre>
+
+<p id="passage-13">用代码表示策略还能继承 LLM 的多种能力。除了理解自然语言，只要提供一个可调用的动作原语 API <code>say(text)</code>，机器人就能与人对话、回答问题。比如，用户让机器人解释为什么停止移动，机器人回答说自己看到了香蕉。</p>
+
+<pre class="paper-listing" id="passage-14"><code># tell me why you stopped moving.
+robot.say("I stopped moving because I saw a banana.")</code></pre>
+
+<p id="passage-15">我们提出<strong><span class="kw-en">Code as Policies</span>（代码即策略，CaP）</strong>，从机器人的角度组织由语言模型生成并在真实系统上执行的程序。我们将这类程序称为<span class="kw-en">language model programs</span>（语言模型程序，LMP）。用 Python 编写的 LMP 可以借助以下两类工具表达复杂策略。</p>
+
+<ul id="passage-16">
+<li>经典逻辑结构，例如顺序、选择（if/else）和循环（for/while），用来在运行时组合出新行为。</li>
+<li>第三方库，用来插值求点（NumPy）、分析和生成形状（Shapely）等，从而进行空间几何推理。</li>
+</ul>
+
+<p id="passage-17">LMP 还可以具有<em>层次结构</em>。在提示引导下，它们可以递归地定义新函数，逐渐积累自己的函数库，自行构建一个动态的代码库。我们在多种机器人系统上演示了 LLM 如何自主解读语言指令，生成表示反应式底层策略（如 PD 控制器或阻抗控制器）和基于航点的策略（如基于视觉的抓放或基于轨迹的控制）的 LMP。</p>
+
+<p id="passage-18">本文的主要贡献有四点。（i）提出 CaP，给出用 LLM 编写机器人代码的形式化方案。（ii）提出一种分层代码生成方法，在机器人和通用代码生成问题上均刷新了当时的最佳成绩，在 HumanEval [<a class="cite-link" href="#bib-chen2021evaluating">1</a>] 上的 P@1 达到 39.8%。（iii）提出一个新基准，用于评估未来语言模型解决机器人代码生成问题的能力。（iv）通过消融实验分析 CaP 如何改善各项泛化指标 [<a class="cite-link" href="#bib-hupkes2020compositionality">23</a>]，并表明它遵循<span class="kw-en">scaling laws</span>（规模定律），即模型越大，表现越好。</p>
+
+<p id="passage-19">CaP 为连接词语、感知结果和动作提供了新方法，可用于人机交互。它也有局限，我们将在第 <a href="#sec-5">5</a> 节讨论。完整提示和生成结果见附录。<a href="https://code-as-policies.github.io/" target="_blank" rel="noopener noreferrer">项目主页</a>还提供附录、补充结果、视频和代码。</p>
+
+<h2 id="sec-2"><span class="sec-num">2</span>相关工作<span class="en-title">（Related Work）</span></h2>
+
+<p id="para-2-0-1"><span class="para-lead">通过语言控制机器人。</span> 这一领域历史悠久，早期就有人通过对自然语言做词法解析来演示人机交互 [<a class="cite-link" href="#bib-winograd1971procedures">5</a>]。语言既为非专业人士提供了与机器人交互的接口 [<a class="cite-link" href="#bib-breazeal2016social">24</a>, <a class="cite-link" href="#bib-kollar2010toward">25</a>]，又提供了一种通过组合来扩大新任务泛化范围的途径 [<a class="cite-link" href="#bib-jang2022bc">9</a>, <a class="cite-link" href="#bib-ahn2022can">17</a>]。相关文献浩如烟海，全面综述可参阅 Tellex 等人 [<a class="cite-link" href="#bib-tellex2020robots">4</a>] 和 Luketina 等人 [<a class="cite-link" href="#bib-luketina2019ASO">26</a>] 的工作。近年的工作大致可分为三类。第一类是高层解释，例如<span class="kw-en">semantic parsing</span>（语义解析） [<a class="cite-link" href="#bib-kollar2010toward">25</a>, <a class="cite-link" href="#bib-macmahon2006walk">27</a>, <a class="cite-link" href="#bib-thomason2015learning">28</a>, <a class="cite-link" href="#bib-tellex2011understanding">29</a>, <a class="cite-link" href="#bib-shah2022lm">30</a>, <a class="cite-link" href="#bib-matuszek2013learning">31</a>, <a class="cite-link" href="#bib-thomason2020jointly">32</a>]。第二类是规划 [<a class="cite-link" href="#bib-huang2022language">14</a>, <a class="cite-link" href="#bib-ahn2022can">17</a>, <a class="cite-link" href="#bib-huang2022inner">18</a>]。第三类是底层策略，包括基于模型的方法 [<a class="cite-link" href="#bib-nair2022learning">33</a>, <a class="cite-link" href="#bib-andreas2017learning">34</a>, <a class="cite-link" href="#bib-sharma2022correcting">35</a>]、模仿学习 [<a class="cite-link" href="#bib-lynch2020language">8</a>, <a class="cite-link" href="#bib-jang2022bc">9</a>, <a class="cite-link" href="#bib-shridhar2022cliport">36</a>, <a class="cite-link" href="#bib-stepputtis2020language">37</a>]和强化学习 [<a class="cite-link" href="#bib-jiang2019language">38</a>, <a class="cite-link" href="#bib-goyal2020pixl2r">39</a>, <a class="cite-link" href="#bib-cideron2019self">40</a>, <a class="cite-link" href="#bib-misra2017mapping">41</a>, <a class="cite-link" href="#bib-akakzia2020grounding">42</a>]。我们的工作着眼于 LLM 的代码生成能力，利用生成的程序来表达丰富的机器人控制行为。</p>
+
+<p id="para-2-0-2"><span class="para-lead">大语言模型。</span> LLM 展现出了出色的<span class="kw-en">zero-shot reasoning</span>（零样本推理）能力，可以制订计划 [<a class="cite-link" href="#bib-huang2022language">14</a>]、编写数学程序 [<a class="cite-link" href="#bib-drori2022neural">43</a>]、解答科学问题 [<a class="cite-link" href="#bib-lewkowycz2022solving">44</a>]，也可以借助训练好的验证器来解数学应用题 [<a class="cite-link" href="#bib-cobbe2021training">45</a>]。采用<span class="kw-en">Least-to-Most</span>（由简到繁） [<a class="cite-link" href="#bib-zhou2022least">46</a>]、<span class="kw-en">Think-Step-by-Step</span>（逐步思考） [<a class="cite-link" href="#bib-kojima2022large">15</a>]或<span class="kw-en">Chain-of-Thought</span>（思维链） [<a class="cite-link" href="#bib-wei2022chain">47</a>]等提示方法，可以进一步提升这些能力。</p>
+
+<p id="passage-23">与本文最密切相关的工作让机器人智能体直接利用 LLM 的能力，无须再训练模型。例如，Huang 等人通过文本补全和语义转换，将自然语言指令拆解成可执行的动作序列 [<a class="cite-link" href="#bib-huang2022language">14</a>]。SayCan [<a class="cite-link" href="#bib-ahn2022can">17</a>] 联合解码时，用从价值函数得到的技能可供性 [<a class="cite-link" href="#bib-zeng2019learning">20</a>] 对 LLM 的输出加权，为机器人生成可行的计划。Inner Monologue [<a class="cite-link" href="#bib-huang2022inner">18</a>] 将任务成功检测器或其他视觉语言模型的输出纳入 LLM 规划，利用它们的反馈重新规划。Socratic Models [<a class="cite-link" href="#bib-zeng2022socratic">16</a>] 利用视觉语言模型把感知信息（图中以蓝绿色表示）填入用来生成计划的语言提示中，并使用以语言为条件的策略，例如抓取策略 [<a class="cite-link" href="#bib-shridhar2022cliport">36</a>]。</p>
+
+<p id="passage-24">以下例子说明我们的方法和上述工作的定性差别。假设任务是“把可乐罐往右移一点”。</p>
+
+<figure class="paper-figure" id="fig-3">
+<img src="assets/ims_plan-comparison.webp" alt="图 3" loading="lazy" decoding="async" width="1260" height="230">
+<figcaption><span class="plate-head"><strong class="plate-no">图 3<span class="plate-punct">：</span></strong><span id="fig-3-title" class="plate-title"><strong>两类已有方法为移动可乐罐生成的计划<span class="plate-punct">。</span></strong></span><span class="plate-tools"><button type="button" class="plate-open" title="放大并对照原文" aria-haspopup="dialog" aria-label="放大图 3并对照原文"><svg viewBox="0 0 24 24" class="ico" aria-hidden="true"><path d="M4 10V4h6m4 0h6v6M4 14v6h6m4 0h6v-6"></path></svg>放大</button></span></span><span class="plate-desc">左侧的 LLM 计划 [<a class="cite-link" href="#bib-huang2022language">14</a>, <a class="cite-link" href="#bib-ahn2022can">17</a>, <a class="cite-link" href="#bib-huang2022inner">18</a>] 依次是拿起可乐罐、往右移一点、放下可乐罐。右侧的 Socratic Models 计划 [<a class="cite-link" href="#bib-zeng2022socratic">16</a>] 先识别出可乐罐，再调用开放词汇抓取技能和向右稍移后放置的技能。</span></figcaption>
+</figure>
+
+<p id="passage-26">先前工作生成的计划假定机器人已有一项技能，能把物体往右移一点。我们的方法让 LLM 直接生成在机器人上运行的策略代码，并将计划嵌入其中，因而无须为计划中的每一步预先定义相应的策略。</p>
+
+<pre class="paper-listing" id="passage-27"><code># Code as Policies (ours)
+while not obj_in_gripper("coke can"):
+    robot.move_gripper_to("coke can")
+robot.close_gripper()
+pos = robot.gripper.position
+robot.move_gripper(pos.x, pos.y+0.1, pos.z)
+robot.open_gripper()</code></pre>
+
+<p id="passage-28">我们的方法 CaP 既利用逻辑结构规定反馈循环，也为底层控制原语设置参数，甚至编写其中的一部分。由此可以减少为训练一组固定的预定义技能或以语言为条件的策略而进行的数据采集和训练工作。这些工作代价高昂，训练出的技能或策略往往仍局限于特定领域。</p>
+
+<p id="para-2-0-3"><span class="para-lead">代码生成。</span> 已有工作探索了使用 LLM [<a class="cite-link" href="#bib-chen2021evaluating">1</a>, <a class="cite-link" href="#bib-austin2021program">48</a>] 和不使用 LLM [<a class="cite-link" href="#bib-ellis2020dreamcoder">49</a>] 的代码生成方法。研究表明，<span class="kw-en">program synthesis</span>（程序合成）可以绘制简单图形 [<a class="cite-link" href="#bib-tian2020learning">50</a>]，也可以生成能解决二维任务的策略 [<a class="cite-link" href="#bib-trivedi2021learning">51</a>]。我们在此基础上进一步表明，（i）能写代码的 LLM 可以实现新的推理能力，例如借助对第三方库的熟悉来编码空间关系，无须进行以往工作 [<a class="cite-link" href="#bib-sharma2022correcting">35</a>, <a class="cite-link" href="#bib-shridhar2022cliport">36</a>, <a class="cite-link" href="#bib-mees2020composing">52</a>, <a class="cite-link" href="#bib-liu2022structformer">53</a>, <a class="cite-link" href="#bib-yuan2022sornet">54</a>, <a class="cite-link" href="#bib-bucker2022reshaping">55</a>, <a class="cite-link" href="#bib-bobu2022learning">56</a>] 所需的额外训练。（ii）受<span class="kw-en">recursive summarization</span>（递归摘要） [<a class="cite-link" href="#bib-wu2021recursively">57</a>] 启发，分层编写代码可以进一步提高当时最先进的代码生成水平。我们还提出一个以机器人为主题的新代码生成基准，用于评估未来的语言模型在机器人领域的表现。</p>
+
+<h2 id="sec-3"><span class="sec-num">3</span>方法<span class="en-title">（Method）</span></h2>
+
+<p id="passage-31">本节考察在多大程度上可以通过提示让预训练大语言模型（LLM）生成用作策略的代码。这样的策略由一组 <span class="kw-en">language model programs</span>（语言模型程序，LMP） 表示。广义上，我们用 LMP 泛指由语言模型生成、并在某个系统上执行的任何程序。本文研究的 <span class="kw-en">Code as Policies</span>（代码即策略，CaP） 是一类将语言指令映射为代码片段的 LMP。这些代码片段（i）对感知输入作出响应（输入来自传感器或构建在传感器之上的模块），（ii）为控制原语的 API 设置参数，（iii）直接在机器人上编译和执行。例如：</p>
+
+<pre class="paper-listing" id="passage-32"><code># stack the blocks in the empty bowl.
+empty_bowl_name = parse_obj('empty bowl')
+block_names = parse_obj('blocks')
+obj_names = [empty_bowl_name] + block_names
+stack_objs_in_order(obj_names=obj_names)</code></pre>
+
+<p id="passage-33">输入指令写成注释（原稿中用绿色标出），既可以由人提供，也可以由另一个 LMP 编写。我们期望 LLM 的预测输出（原稿中以高亮标出）是以自回归方式生成的有效 Python 代码 [<a class="cite-link" href="#bib-chowdhery2022palm">11</a>, <a class="cite-link" href="#bib-brown2020language">12</a>]。我们在提示中给出少量示例，引导 LMP 生成不同的子程序。这些子程序可以处理物体检测结果、构建轨迹，或安排控制原语的执行顺序。LMP 可以通过组合已知函数（例如使用感知模块的 <code>get_obj_names()</code>），或调用其他 LMP 来定义<em>尚未定义</em>的函数，实现<strong>分层生成</strong>：</p>
+
+<pre class="paper-listing" id="passage-34"><code># define function stack_objs_in_order(obj_names).
+def stack_objs_in_order(obj_names):
+    for i in range(len(obj_names) - 1):
+        put_first_on_second(obj_names[i + 1], obj_names[i])</code></pre>
+
+<p id="passage-35">其中，<code>put_first_on_second</code> 是已有的开放词汇抓放原语（例如 CLIPort [<a class="cite-link" href="#bib-shridhar2022cliport">36</a>]）。对于新的机器人形态，可以把这些执行动作的函数调用替换为表征智能体动作空间的现有控制 API（例如 <code>set_velocity</code>）。采用详尽变量名的<span class="kw-en">hierarchical code generation</span>（分层代码生成）可以看作通过函数式编程实现的<span class="kw-en">chain of thought prompting</span>（思维链提示） [<a class="cite-link" href="#bib-wei2022chain">47</a>]的一种变体。LMP 定义的函数可以随时间逐步积累，新的 LMP 可以引用先前构建的函数来扩展策略逻辑。</p>
+
+<p id="passage-36">执行 LMP 时，我们首先检查其运行安全性，确保其中没有导入语句、以 <code>__</code> 开头的特殊变量，也没有对 <code>exec</code> 和 <code>eval</code> 的调用。随后，我们调用 Python 的 <code>exec</code> 函数，将代码作为输入字符串，并传入两个字典来构成这段代码的执行作用域。（i）<code>globals</code> 包含生成的代码可能调用的所有 API；（ii）<code>locals</code> 是一个空字典，<code>exec</code> 执行期间定义的变量和新函数将填入其中。如果预期 LMP 返回一个值，我们就会在 <code>exec</code> 执行完毕后从 <code>locals</code> 中取出这个值。</p>
+
+<h3 id="sub-3-1"><span class="sec-num">3.1</span>为语言模型程序设计提示<span class="en-title">（Prompting Language Model Programs）</span></h3>
+
+<p id="passage-38">用于生成 LMP 的提示包含两个要素。</p>
+
+<p id="passage-39"><strong>1. <span class="kw-en">Hints</span>（提示信息）</strong>。例如，导入语句告诉 LLM 有哪些 API 可用，类型提示则说明如何使用这些 API。</p>
+
+<pre class="paper-listing" id="passage-40"><code>import numpy as np
+from utils import get_obj_names, put_first_on_second</code></pre>
+
+<p id="passage-41"><strong>2. <span class="kw-en">Examples</span>（示例）</strong>。示例是成对的指令和代码，用少量“演示”说明应当如何将自然语言指令转换为代码。示例可以涉及执行算术运算、调用其他 API 以及使用编程语言的其他特性。指令以注释的形式写在对应的解答代码块之前，紧挨着代码。通过把新指令和响应逐步追加到提示中，我们可以维持一个 LMP“会话”，让后续指令能够回指先前的指令，例如“撤销上一个动作”。</p>
+
+<h3 id="sub-3-2"><span class="sec-num">3.2</span>低层语言模型程序示例<span class="en-title">（Example Language Model Programs (Low-Level)）</span></h3>
+
+<p id="passage-43">理解 LMP 最好的方式或许是看示例。下文从简单的纯 Python 指令讲起，逐步过渡到能够完成机器人任务的更复杂的指令。除非另有说明，本文所有示例和实验均使用 OpenAI Codex 的 <code>code-davinci-002</code>，将 <code>temperature</code> 设为 0（即采用确定性的贪心词元解码）。这里的提示（原稿中用灰色标出）首先用一条提示信息说明我们正在编写 Python 程序，再用一个示例指定返回值的格式，即将其赋给名为 <code>ret_val</code> 的变量。原稿中用绿色标出输入指令，用高亮标出生成的输出：</p>
+
+<pre class="paper-listing" id="passage-44"><code># Python script
+# get the variable a.
+ret_val = a
+# find the sum of variables a and b.
+ret_val = a + b
+# see if any number is divisible by 3 in a list called xs.
+ret_val = any(x % 3 == 0 for x in xs)</code></pre>
+
+<p id="passage-45"><strong><span class="kw-en">Third-party libraries</span>（第三方库）</strong>。能编写 Python 代码的 LLM 掌握了许多常用库的相关知识。我们可以通过提示让 LMP 调用这些库来执行复杂指令，省去从头编写全部代码的工作。例如，可以利用 NumPy 引导模型根据坐标进行空间推理。这里的提示信息包含导入语句，示例则定义了基本方向。变量名也很重要，它们表明 <code>pts_np</code> 和 <code>pt_np</code> 是 NumPy 数组。与二维向量进行运算，意味着这些点也是二维的。例如：</p>
+
+<pre class="paper-listing" id="passage-46"><code>import numpy as np
+# move all points in pts_np toward the right.
+ret_val = pts_np + [0.3, 0]
+# move a pt_np toward the top.
+ret_val = pt_np + [0, 0.3]
+# get the left most point in pts_np.
+ret_val = pts_np[np.argmin(pts_np[:, 0]), :]
+# get the center of pts_np.
+ret_val = np.mean(pts_np, axis=0)
+# the closest point in pts_np to pt_np.
+ret_val = pts_np[np.argmin(np.sum((pts_np - pt_np)**2, axis=1))]</code></pre>
+
+<p id="passage-47"><strong><span class="kw-en">First-party libraries</span>（第一方库）</strong>。LMP 也可以使用训练数据中没有出现过的第一方库（感知或控制原语 API），前提是这些函数的名称具有明确含义，并且提示信息或示例中提供了这些函数。例如（完整提示见附录 <a href="#sub-B-2">B.2</a>）：</p>
+
+<pre class="paper-listing" id="passage-48"><code>from utils import get_pos, put_first_on_second
+...
+# move the purple bowl toward the left.
+target_pos = get_pos('purple bowl') + [-0.3, 0]
+put_first_on_second('purple bowl', target_pos)
+objs = ['blue bowl', 'red block', 'red bowl', 'blue block']
+# move the red block a bit to the right.
+target_pos = get_pos('red block') + [0.1, 0]
+put_first_on_second('red block', target_pos)
+# put the blue block on the bowl with the same color.
+put_first_on_second('blue block', 'blue bowl')</code></pre>
+
+<p id="passage-49">这里的提示信息为某个机器人任务领域导入了两个函数。一个函数根据物体名称获取其二维位置（使用开放词汇物体检测器 [<a class="cite-link" href="#bib-kamath2021mdetr">2</a>]），另一个函数将第一个物体放到第二个参数指定的目标上，该目标可以是物体名称，也可以是二维位置。请注意 LMP 适应新指令的能力。第一条指令用“一点”改变移动幅度，第二条指令则通过“颜色相同”把物体与目标关联起来。</p>
+
+<p id="passage-50"><strong><span class="kw-en">Language reasoning</span>（语言推理）</strong>。可以通过少样本提示引导能编写代码的 LLM 进行语言推理（完整提示见附录 <a href="#sub-B-1">B.1</a>），例如将物体名称与自然语言描述（“海水色的积木”）、类别（“碗”）或先前的上下文（“另一块积木”）关联起来：</p>
+
+<pre class="paper-listing" id="passage-51"><code>objs = ['blue bowl', 'red block', 'red bowl', 'blue block']
+# the bowls.
+ret_val = ['blue bowl', 'red bowl']
+# sea-colored block.
+ret_val = 'blue block'
+# the other block.
+ret_val = 'red block'</code></pre>
+
+<h3 id="sub-3-3"><span class="sec-num">3.3</span>高层语言模型程序示例<span class="en-title">（Example Language Model Programs (High-Level)）</span></h3>
+
+<p id="passage-53"><strong><span class="kw-en">Control flows</span>（控制流）</strong>。编程语言允许使用 if-else 和循环语句等控制结构。前面我们展示了 LMP 可以用列表推导式来表达 for 循环。这里我们展示它们如何编写 while 循环来构成简单的反馈策略。请注意，所用的提示（与附录 <a href="#sub-B-2">B.2</a> 中的提示相同）并不包含这样的示例：</p>
+
+<pre class="paper-listing" id="passage-54"><code># while the red block is to the left of the blue bowl, move it to the right 5cm at a time.
+while get_pos('red block')[0] &lt; get_pos('blue bowl')[0]:
+    target_pos = get_pos('red block') + [0.05, 0]
+    put_first_on_second('red block', target_pos)</code></pre>
+
+<p id="passage-55"><strong>LMP 可以通过嵌套函数调用进行组合</strong>。这样就能在不超过 LLM 输入词元数上限的前提下，为每个提示加入更多少样本示例，提高功能的准确性并拓宽适用范围。以下示例（完整提示见附录 <a href="#sub-B-4">B.4</a>）生成的响应使用了另一个 LMP，即把物体名称与语言描述关联起来的 <code>parse_obj</code>：</p>
+
+<pre class="paper-listing" id="passage-56"><code>objs = ['red block', 'blue bowl', 'blue block', 'red bowl']
+# while the left most block is the red block, move it toward the right.
+block_name = parse_obj('the left most block')
+while block_name == 'red block':
+    target_pos = get_pos(block_name) + [0.3, 0]
+    put_first_on_second(block_name, target_pos)
+    block_name = parse_obj('the left most block')</code></pre>
+
+<p id="passage-57">下面是 <code>parse_obj</code> 这个 LMP（完整提示见附录 <a href="#sub-B-5">B.5</a>）：</p>
+
+<pre class="paper-listing" id="passage-58"><code>objs = ['red block', 'blue bowl', 'blue block', 'red bowl']
+# the left most block.
+block_names = ['red block', 'blue block']
+block_positions = np.array([get_pos(name) for name in block_names])
+left_block_name = block_names[np.argmin(block_positions[:, 0])]
+ret_val = left_block_name</code></pre>
+
+<p id="passage-59"><strong>LMP 可以分层生成函数</strong>，供日后复用：</p>
+
+<pre class="paper-listing" id="passage-60"><code>import numpy as np
+from utils import get_obj_bbox_xyxy
+# define function: total = get_total(xs).
+def get_total(xs):
+    return np.sum(xs)
+# define function: get_objs_bigger_than_area_th(obj_names, bbox_area_th).
+def get_objs_bigger_than_area_th(obj_names, bbox_area_th):
+    return [name for name in obj_names
+            if get_obj_bbox_area(name) &gt; bbox_area_th]</code></pre>
+
+<p id="passage-61">要实现函数生成，可以先解析一个 LMP 生成的代码，找出其中尚未定义的函数，再调用另一个专门生成函数的 LMP 来创建这些函数。这样，提示和 LMP 生成的代码都可以调用尚未定义的函数。提示工程师不再需要在示例中提供所有实现细节，给出代码逻辑的“草图”或许就足够了。高层 LMP 也可以遵循良好的抽象实践，避免将全部代码逻辑“摊平”在同一层级。这样既让生成的代码更易读，也能提高代码生成性能，见第 <a href="#sub-4-1">4.1</a> 节。我们还会在生成的函数体中查找尚未定义的函数。请注意，上例中的 <code>get_obj_bbox_area</code> 并非已提供的 API 调用，可以按需生成它：</p>
+
+<pre class="paper-listing" id="passage-62"><code># define function: get_obj_bbox_area(obj_name).
+def get_obj_bbox_area(obj_name):
+    x1, y1, x2, y2 = get_obj_bbox_xyxy(obj_name)
+    return (x2 - x1) * (y2 - y1)</code></pre>
+
+<p id="passage-63">请注意，提示没有明确说明 <code>get_obj_bbox_xyxy</code> 的确切返回值，但名称暗示其中包含一个轴对齐边界框的 $x$、$y$ 坐标最小值和最大值。LLM 能够推断出这一点并生成正确的代码。</p>
+
+<p id="passage-64">在 Python 中，我们通过解析代码块的<span class="kw-en">abstract syntax tree</span>（抽象语法树）、检查给定作用域中不存在的函数来实现分层函数生成。我们用负责生成函数的 LMP 编写这些尚未定义的函数，并将它们加入作用域。接着对生成的函数体重复这一过程，以深度优先的方式分层创建新函数。</p>
+
+<p id="passage-65"><strong>结合控制流、LMP 组合与分层函数生成</strong>。下面的示例展示 LMP 如何结合这些能力，遵循更复杂的指令并完成桌面操作领域的一项任务。为简洁起见，我们省略了提示，它们与先前的提示类似。高层 LMP 生成高层策略行为，并借助 <code>parse_obj</code> 根据语言描述获取物体名称：</p>
+
+<pre class="paper-listing" id="passage-66"><code>objs = ['red block', 'blue bowl', 'blue block', 'red bowl']
+# while there are blocks with area bigger than 0.2 that are left of the red bowl, move them toward the right.
+block_names = parse_obj('blocks with area bigger than 0.2 that are left of the red bowl')
+while len(block_names) &gt; 0:
+    for block_name in block_names:
+        target_pos = get_pos(block_name) + np.array([0.1, 0])
+        put_first_on_second(block_name, target_pos)
+    block_names = parse_obj('blocks with area bigger than 0.2 that are left of the red bowl')</code></pre>
+
+<p id="passage-67">接下来，<code>parse_obj</code> 使用尚未定义的函数 <code>get_objs_bigger_than_area_th</code> 来完成这次查询。<code>parse_obj</code> 的提示信息中有一条导入语句引入了这个函数，但它尚未实现。随后，分层函数生成过程会创建这个函数，如前所示。</p>
+
+<pre class="paper-listing" id="passage-68"><code>objs = ['red block', 'blue bowl', 'blue block', 'red bowl']
+# blocks with area bigger than 0.2 that are left of the red bowl.
+block_names = ['red block', 'blue block']
+red_bowl_pos = get_pos('red bowl')
+use_block_names = [name for name in block_names
+                   if get_pos(name)[0] &lt; red_bowl_pos[0]]
+use_block_names = get_objs_bigger_than_area_th(use_block_names, 0.2)
+ret_val = use_block_names</code></pre>
+
+<p id="passage-69">附录 <a href="#app-A">A</a> 进一步介绍了提示工程。</p>
+
+<h3 id="sub-3-4"><span class="sec-num">3.4</span>用语言模型程序作为策略<span class="en-title">（Language Model Programs as Policies）</span></h3>
+
+<p id="passage-71">在机器人策略的语境下，给定自然语言指令，LMP 可以组合出从感知到控制的反馈逻辑。我们可以通过程序处理一个或多个感知模型的高层输出（状态），并据此确定低层控制 API 的参数（动作）。示例和提示信息可以传达有关可用感知与控制 API 的先验信息。这些 API 将 LMP 与现实世界的机器人系统联系起来，感知与控制算法的改进可以直接提升基于 LMP 的策略的能力。例如，在下面的真实世界实验中，我们直接使用近期开发的 ViLD [<a class="cite-link" href="#bib-gu2021open">3</a>] 和 MDETR [<a class="cite-link" href="#bib-kamath2021mdetr">2</a>] 等开放词汇目标检测模型来获取物体位置和边界框。</p>
+
+<p id="passage-72">基于 LMP 的策略具有三方面的优势。（i）它们可以调整策略代码和参数，适应未见过的自然语言指令所指定的新任务和行为。（ii）它们可以借助开放词汇感知系统、显著性模型或二者的组合，泛化到新的物体和环境。（iii）它们不需要额外采集数据或训练模型。生成的计划和策略以代码表示，因此也具有可解释性，便于修改和复用。使用 LMP 与用户进行高层交互，继承了 LLM 的多种优势，包括利用常识解析表达丰富的自然语言、考虑先前的上下文、支持多种语言以及开展对话。在接下来的实验部分，我们展示了在不同机器人和不同任务上实现 LMP 的多个实例，以呈现这一方法的灵活性和易用性。</p>
+
+<h2 id="sec-4"><span class="sec-num">4</span>实验<span class="en-title">（Experiments）</span></h2>
+
+<p id="passage-74">实验有三个目标。（i）评估在不同语言模型上使用分层代码生成的影响，并分析泛化方式。（ii）在由语言指令引导的模拟操作任务中，将代码即策略（CaP）与基线方法进行比较。（iii）在不同的机器人系统上演示 CaP，展示其灵活性和易用性。附录中还有其他实验，例如生成反应式控制器来保持小车倒立摆的平衡，以及执行末端执行器阻抗控制（附录 <a href="#app-F">F</a>）。附录还收录了所有实验的提示和响应。项目网站上提供了复现这些实验的视频和 Colab 笔记本。由于开放式任务难以评估，且缺少可比的基线方法，我们仅在第 <a href="#sub-4-4">4.4</a> 节中一组受限的模拟任务上对使用 CaP 的机器人系统进行定量评估。在第 <a href="#sub-4-2">4.2</a>、<a href="#sub-4-3">4.3</a> 和 <a href="#sub-4-5">4.5</a> 节中，我们展示系统所支持的全部指令类型，不作定量评估。</p>
+
+<h3 id="sub-4-1"><span class="sec-num">4.1</span>代码生成基准上的分层 LMP<span class="en-title">（Hierarchical LMPs on Code-Generation Benchmarks）</span></h3>
+
+<p id="passage-76">我们在两个代码生成基准上评估代码生成方法，分别是（i）以机器人为主题的 RoboCodeGen，以及（ii）由标准代码生成问题构成的 HumanEval [<a class="cite-link" href="#bib-chen2021evaluating">1</a>]。</p>
+
+<p id="passage-77"><strong>RoboCodeGen</strong>。我们提出了一个包含 37 道函数生成题的新基准。它与以往代码生成基准有几项关键区别。（i）它以机器人为主题，问题涉及空间推理（例如，找出距一组点最近的点）、几何推理（例如，判断一个边界框是否包含在另一个边界框内）和控制（例如，PD 控制）。（ii）它允许并鼓励使用第三方库（例如 NumPy）。（iii）所给函数头没有文档字符串，也没有显式类型提示，因此 LLM 需要推断并使用常见约定。（iv）它还允许使用尚未定义的函数，这些函数可以通过分层代码生成来创建。基准中的示例题见附录 <a href="#app-E">E</a>。</p>
+
+<p id="passage-78">我们评估了通过 OpenAI API 可以使用的四个 LLM<small class="paper-footnote">（注：两个文本模型为具有 6.7B 参数的 GPT-3 模型 [<a class="cite-link" href="#bib-brown2020language">12</a>]和具有 175B 参数的 InstructGPT [<a class="cite-link" href="#bib-ouyang2022training">22</a>]。两个为生成代码而训练的 Codex 模型 [<a class="cite-link" href="#bib-chen2021evaluating">1</a>]为 <code>cushman</code> 和 <code>davinci</code>。其中，<code>davinci</code> 规模更大、表现更好。Codex 模型的规模未公开。）</small>。与标准基准 [<a class="cite-link" href="#bib-chen2021evaluating">1</a>]一样，我们的评估指标是生成的代码中通过人工编写的单元测试的百分比。结果见<a href="#tab-1" class="plate-ref" aria-haspopup="dialog">表 1</a>。面向特定领域的语言模型（Codex 模型）通常表现更好。在每个模型家族内，模型越大，性能越好。分层方法在所有模型上都表现得更好，表明让 LLM 将复杂函数按层次分解为若干部分，再分别为每一部分生成代码，确实有益。</p>
+
+<div class="paper-table-block" id="tab-1">
+  <div class="table-caption"><span class="plate-head"><strong class="plate-no">表 1<span class="plate-punct">：</span></strong><span id="tab-1-title" class="plate-title"><span class="plate-short" aria-label="RoboCodeGen 上四种模型的通过率" data-title="RoboCodeGen 上四种模型的通过率"></span></span><span class="plate-tools"><button type="button" class="plate-bars" title="用数据条比较百分比，固定范围 0–100%" aria-pressed="false"><svg viewBox="0 0 24 24" class="ico" aria-hidden="true"><path d="M4 3v18M8 6h9M8 12h13M8 18h5"></path></svg>数据条</button><button type="button" class="plate-open" title="放大并对照原文" aria-haspopup="dialog" aria-label="放大表 1并对照原文"><svg viewBox="0 0 24 24" class="ico" aria-hidden="true"><path d="M4 10V4h6m4 0h6v6M4 14v6h6m4 0h6v-6"></path></svg>放大</button></span></span><span class="plate-desc">分层代码生成在 RoboCodeGen 中能解决更多问题（表中列出通过率，单位为 %），且性能随模型参数量增加而提升，符合规模定律。</span></div>
+  <div class="table-scroll"><table class="paper-table" aria-labelledby="tab-1-title">
+    <thead><tr><th scope="col">方法</th><th class="num" scope="col">GPT-3 6.7B [<a class="cite-link" href="#bib-brown2020language">12</a>]</th><th class="num" scope="col">GPT-3 175B</th><th class="num" scope="col">Codex cushman [<a class="cite-link" href="#bib-chen2021evaluating">1</a>]</th><th class="num" scope="col">Codex davinci</th></tr></thead>
+    <tbody><tr class="rule-above"><td>扁平</td><td class="num metric" style="--score:3%">3</td><td class="num metric" style="--score:68%">68</td><td class="num metric" style="--score:54%">54</td><td class="num metric" style="--score:81%">81</td></tr><tr><td>分层</td><td class="num metric best" style="--score:5%"><strong>5</strong></td><td class="num metric best" style="--score:84%"><strong>84</strong></td><td class="num metric best" style="--score:57%"><strong>57</strong></td><td class="num metric best" style="--score:95%"><strong>95</strong></td></tr></tbody>
+  </table></div>
+</div>
+
+<p id="passage-80">我们还分析了代码生成性能在文献 [<a class="cite-link" href="#bib-hupkes2020compositionality">23</a>]提出的五种泛化类型中有何差异。分层方法对<span class="kw-en">Productivity</span>（能产性）的帮助最大。这里所说的能产性，是指新指令要求生成的代码比示例中的代码更长，或包含更多逻辑层次。不过，这些改进只出现在两个 <code>davinci</code> 模型上，在 <code>cushman</code> 上没有出现。这表明，模型或许需要先具备一定水平的代码生成能力，分层代码生成才能带来进一步的提升。更多结果见附录 <a href="#sub-E-2">E.2</a>。</p>
+
+<div class="paper-table-block" id="tab-2">
+  <div class="table-caption"><span class="plate-head"><strong class="plate-no">表 2<span class="plate-punct">：</span></strong><span id="tab-2-title" class="plate-title"><span class="plate-short" aria-label="HumanEval 上的贪心解码与采样通过率" data-title="HumanEval 上的贪心解码与采样通过率"></span></span><span class="plate-tools"><button type="button" class="plate-bars" title="用数据条比较百分比，固定范围 0–100%" aria-pressed="false"><svg viewBox="0 0 24 24" class="ico" aria-hidden="true"><path d="M4 3v18M8 6h9M8 12h13M8 18h5"></path></svg>数据条</button><button type="button" class="plate-open" title="放大并对照原文" aria-haspopup="dialog" aria-label="放大表 2并对照原文"><svg viewBox="0 0 24 24" class="ico" aria-hidden="true"><path d="M4 10V4h6m4 0h6v6M4 14v6h6m4 0h6v-6"></path></svg>放大</button></span></span><span class="plate-desc">对于 HumanEval [<a class="cite-link" href="#bib-chen2021evaluating">1</a>] 中的通用编程问题，分层代码生成表现更好（表中列出通过率，单位为 %）。贪心解码指将 LLM 的温度设为 0 进行解码。P@N 在温度为 0.8 时对 $N$ 个样本的正确性进行评估。</span></div>
+  <div class="table-scroll"><table class="paper-table" aria-labelledby="tab-2-title">
+    <thead><tr><th scope="col">方法</th><th class="num" scope="col">贪心解码</th><th class="num" scope="col">P@1</th><th class="num" scope="col">P@10</th><th class="num" scope="col">P@100</th></tr></thead>
+    <tbody><tr class="rule-above"><td>扁平</td><td class="num metric" style="--score:45.7%">45.7</td><td class="num metric" style="--score:34.9%">34.9</td><td class="num metric" style="--score:75.1%">75.1</td><td class="num metric" style="--score:90.9%">90.9</td></tr><tr><td>分层</td><td class="num metric best" style="--score:53.0%"><strong>53.0</strong></td><td class="num metric best" style="--score:39.8%"><strong>39.8</strong></td><td class="num metric best" style="--score:80.6%"><strong>80.6</strong></td><td class="num metric best" style="--score:95.7%"><strong>95.7</strong></td></tr></tbody>
+  </table></div>
+</div>
+
+<p id="passage-82">在 <strong>HumanEval</strong> [<a class="cite-link" href="#bib-chen2021evaluating">1</a>] 上的评估表明，分层代码生成既能改进策略代码，也能改进通用代码。结果见<a href="#tab-2" class="plate-ref" aria-haspopup="dialog">表 2</a>。我们取得的数值高于近期工作 [<a class="cite-link" href="#bib-chen2021evaluating">1</a>, <a class="cite-link" href="#bib-chowdhery2022palm">11</a>, <a class="cite-link" href="#bib-xu2022systematic">58</a>]所报告的数值。更多细节见附录 <a href="#app-D">D</a>。</p>
+
+<h3 id="sub-4-2"><span class="sec-num">4.2</span>CaP：通过生成航点绘制图形<span class="en-title">（CaP: Drawing Shapes via Generated Waypoints）</span></h3>
+
+<p id="passage-84">在这一任务领域中，我们让一台真实的 UR5e 机械臂通过生成并依次跟随一系列二维<span class="kw-en">waypoints</span>（航点）来绘制各种图形。在感知方面，我们为 LMP 提供了检测物体位置的 API，采用现成的开放词汇物体检测器 MDETR [<a class="cite-link" href="#bib-kamath2021mdetr">2</a>] 实现。在动作方面，我们提供了一个用于末端执行器轨迹跟踪的 API。这里共有四个 LMP，分别负责（i）解析用户指令、维持会话并调用动作 API，（ii）从语言描述中解析物体名称，（iii）从语言描述中解析航点，以及（iv）生成新函数。机器人成功执行未见过的语言指令的示例见<a href="#fig-2" class="plate-ref" aria-haspopup="dialog">图 2</a>c。系统能够根据语言指令进行空间推理，绘制出全新的图形。附录 <a href="#app-H">H</a> 给出了完整提示和更多示例，展示了解析精确尺寸、修改先前的图形以及处理多步指令的能力。</p>
+
+<h3 id="sub-4-3"><span class="sec-num">4.3</span>CaP：桌面操作的抓放策略<span class="en-title">（CaP: Pick &amp; Place Policies for Table-Top Manipulation）</span></h3>
+
+<p id="passage-86">在桌面操作领域，任务是让 UR5e 机械臂抓取并放置桌上的各种塑料玩具。机械臂配有吸盘夹具和一台安装在手部的 Intel RealSense D435 相机。我们提供了基于 MDETR [<a class="cite-link" href="#bib-kamath2021mdetr">2</a>] 的感知 API，用于检测物体是否存在，并确定物体的位置和边界框。我们还提供了一个用脚本编写的原语，用于抓取物体并将其放到目标位置。所用提示与上一个任务领域类似，只是将轨迹解析替换为位置解析。<a href="#fig-2" class="plate-ref" aria-haspopup="dialog">图 2</a> 的 a、b 两个子图给出了机器人执行未见过的语言指令的示例，展示了根据物体描述和空间关系进行推理的能力。附录 <a href="#app-I">I</a> 还给出了其他指令，包括利用历史上下文的指令（例如“撤销刚才的操作”），以及通过几何描述（例如“最小的”）和空间描述（例如“最右边的”）对物体进行推理的指令。</p>
+
+<h3 id="sub-4-4"><span class="sec-num">4.4</span>CaP：桌面操作仿真评估<span class="en-title">（CaP: Table-Top Manipulation Simulation Evaluations）</span></h3>
+
+<p id="passage-88">我们在文献 [<a class="cite-link" href="#bib-zeng2022socratic">16</a>, <a class="cite-link" href="#bib-huang2022inner">18</a>]的桌面操作仿真环境中评估 CaP。在这一设置中，UR5e 机械臂和 Robotiq 2F85 夹爪要操作 10 块彩色积木和 10 只彩色碗。我们沿用了全部 $8$ 项任务。由于每项任务包含多个步骤（例如“把积木放进与之匹配的碗里”），我们称之为“<span class="kw-en">long-horizon</span>（长时程）”任务。我们还定义了 $6$ 项新任务，它们对<span class="kw-en">spatial-geometric reasoning</span>（空间几何推理）能力的要求更高，需要更精确的推理（例如“把积木摆成一条对角线”）。每项任务都由一些属性参数化（例如“拿起 <code>&lt;obj&gt;</code> 并将其放到 <code>&lt;corner&gt;</code>”），每次试验时对这些属性进行采样。我们将任务指令（I）和属性（A）分别划分为“已见”（SI、SA）和“未见”（UI、UA）两类。“已见”表示允许出现在提示中，或允许用于训练（对监督学习基线而言）。更多细节见附录 <a href="#app-K">K</a>。我们考虑了两种基线方法，分别是（i）以语言为条件的多任务 CLIPort [<a class="cite-link" href="#bib-shridhar2022cliport">36</a>] 策略，通过模仿学习在 3 万条演示上训练得到；（ii）采用少样本提示、以自然语言代替代码进行规划的 LLM 规划器。</p>
+
+<div class="paper-table-block" id="tab-3">
+  <div class="table-caption"><span class="plate-head"><strong class="plate-no">表 3<span class="plate-punct">：</span></strong><span id="tab-3-title" class="plate-title"><span class="plate-short" aria-label="桌面操作中长时程与空间几何任务的成功率" data-title="桌面操作中长时程与空间几何任务的成功率"></span></span><span class="plate-tools"><button type="button" class="plate-bars" title="用数据条比较百分比，固定范围 0–100%" aria-pressed="false"><svg viewBox="0 0 24 24" class="ico" aria-hidden="true"><path d="M4 3v18M8 6h9M8 12h13M8 18h5"></path></svg>数据条</button><button type="button" class="plate-open" title="放大并对照原文" aria-haspopup="dialog" aria-label="放大表 3并对照原文"><svg viewBox="0 0 24 24" class="ico" aria-hidden="true"><path d="M4 10V4h6m4 0h6v6M4 14v6h6m4 0h6v-6"></path></svg>放大</button></span></span><span class="plate-desc">各任务族的成功率，每项任务进行 $50$ 次试验。</span></div>
+  <div class="table-scroll"><table class="paper-table" aria-labelledby="tab-3-title">
+    <thead><tr><th class="num" scope="col">训练/测试</th><th scope="col">任务族</th><th class="num" scope="col">CLIPort [<a class="cite-link" href="#bib-shridhar2022cliport">36</a>]</th><th class="num" scope="col">自然语言规划器</th><th class="num" scope="col">CaP（本文）</th></tr></thead>
+    <tbody><tr class="rule-above"><td class="num">SA SI</td><td>长时程</td><td class="num metric" style="--score:78.80%">78.80</td><td class="num metric" style="--score:86.40%">86.40</td><td class="num metric best" style="--score:97.20%"><strong>97.20</strong></td></tr><tr><td class="num">SA SI</td><td>空间几何</td><td class="num metric best" style="--score:97.33%"><strong>97.33</strong></td><td class="num">N/A</td><td class="num metric" style="--score:89.30%">89.30</td></tr><tr class="rule-above"><td class="num">UA SI</td><td>长时程</td><td class="num metric" style="--score:36.80%">36.80</td><td class="num metric" style="--score:88.00%">88.00</td><td class="num metric best" style="--score:97.60%"><strong>97.60</strong></td></tr><tr><td class="num">UA SI</td><td>空间几何</td><td class="num metric" style="--score:0.00%">0.00</td><td class="num">N/A</td><td class="num metric best" style="--score:73.33%"><strong>73.33</strong></td></tr><tr class="rule-above"><td class="num">UA UI</td><td>长时程</td><td class="num metric" style="--score:0.00%">0.00</td><td class="num metric" style="--score:64.00%">64.00</td><td class="num metric best" style="--score:80.00%"><strong>80.00</strong></td></tr><tr><td class="num">UA UI</td><td>空间几何</td><td class="num metric" style="--score:0.01%">0.01</td><td class="num">N/A</td><td class="num metric best" style="--score:62.00%"><strong>62.00</strong></td></tr></tbody>
+  </table></div>
+</div>
+
+<p id="passage-90">结果见<a href="#tab-3" class="plate-ref" aria-haspopup="dialog">表 3</a>。尽管少样本提示中每项任务仅提供了一条示例执行轨迹，CaP 在属性和指令均已见过的任务上仍能与监督学习基线 CLIPort 相媲美。面对未见过的任务属性，CLIPort 的性能显著下降，而基于 LLM 的方法仍保持与先前相近的性能。在任务和属性都未见过时，CLIPort 等端到端系统难以泛化，CaP 的表现优于直接用语言进行推理的 LLM（文献 [<a class="cite-link" href="#bib-zeng2019learning">20</a>]也观察到了这一现象）。此外，自然语言规划器 [<a class="cite-link" href="#bib-huang2022language">14</a>, <a class="cite-link" href="#bib-zeng2022socratic">16</a>, <a class="cite-link" href="#bib-ahn2022can">17</a>, <a class="cite-link" href="#bib-huang2022inner">18</a>]不适用于需要精确数值计算的空间几何推理任务。附录 <a href="#app-C">C</a> 进一步展示了使用代码推理相对于使用自然语言推理（包括直接问答和思维链 [<a class="cite-link" href="#bib-wei2022chain">47</a>]）的优势，尤其是前者进行精确数值计算的能力。</p>
+
+<h3 id="sub-4-5"><span class="sec-num">4.5</span>CaP：移动机器人导航与操作<span class="en-title">（CaP: Mobile Robot Navigation and Manipulation）</span></h3>
+
+<p id="passage-92">在这一任务领域中，我们让一台配有移动底盘和 7 自由度机械臂的机器人在真实厨房中完成导航与操作任务。在感知方面，我们为 LMP 提供了基于 ViLD [<a class="cite-link" href="#bib-gu2021open">3</a>] 实现的目标检测 API。在动作方面，我们为机器人提供了导航至指定地点和抓取物体的 API，这两种操作都可以通过名称或坐标指定目标。机器人执行未见过的语言指令的示例见<a href="#fig-2" class="plate-ref" aria-haspopup="dialog">图 2</a>。这一任务领域表明，CaP 可以部署到采用不同 API 的不同机器人系统上，执行多种现实任务。它还展示了利用控制结构和精确的空间推理来遵循长时程反应式指令的能力，而以往的工作 [<a class="cite-link" href="#bib-zeng2022socratic">16</a>, <a class="cite-link" href="#bib-ahn2022can">17</a>, <a class="cite-link" href="#bib-shridhar2022cliport">36</a>]很难做到这一点。提示与更多示例见附录 <a href="#app-J">J</a>。</p>
+
+<h2 id="sec-5"><span class="sec-num">5</span>讨论与局限<span class="en-title">（Discussion and Limitations）</span></h2>
+
+<p id="passage-94">CaP 的泛化能力体现在机器人系统的一个特定层次上。它在这一层解释自然语言指令、处理感知输出，再为控制原语的低维输入设置参数。这种方式适用于将感知和控制分开的系统。它能从预训练 LLM 中获得一定的泛化能力，所需的数据采集量也远低于端到端学习。</p>
+
+<p id="passage-95">我们的方法还继承了 LLM 与代码编写无关的能力，例如支持用英语以外的语言或表情符号下达指令（附录 <a href="#app-L">L</a>）。CaP 也能表达<span class="kw-en">cross-embodiment</span>（跨本体）计划，根据可用的 API，以不同方式完成同一项任务（附录 <a href="#app-M">M</a>）。不过，现有 LLM 的这种能力还不稳定，可能需要使用在特定领域代码上训练过的更大模型。</p>
+
+<p id="passage-96">当前 CaP 受到两方面的限制。其一是感知 API 能描述什么。例如，迄今还没有视觉语言模型能描述一条轨迹是否“颠簸”，或是否“更像字母 C”。其二是有哪些控制原语可用。为了避免提示中塞入过多信息，可供调节的原语具名参数只有少数几个。</p>
+
+<p id="passage-97">如果指令明显比给出的示例更长、更复杂，或者与示例处于不同的抽象层次，CaP 也很难理解。例如，在桌面操作场景中，LMP 很难完成“用积木搭一座房子”的指令，因为示例里没有搭建复杂三维结构的任务。我们的方法还假定给出的所有指令都是可行的，而且我们无法事先判断生成的响应是否正确。</p>
+
+<h2 id="sec-unnum-1">致谢<span class="en-title">（Acknowledgements）</span></h2>
+
+<p id="passage-99">特别感谢 Vikas Sindhwani 和 Vincent Vanhoucke 在写作方面提出的宝贵意见，感谢 Chad Boodoo 在运行和硬件方面提供的支持。</p>
+
+<section id="sec-references" data-count="60" data-picks="4" class="collapsible">
+  <h2>参考文献</h2>
+  <ol class="bib-list" id="reference-list"><li class="bib-item" id="bib-chen2021evaluating" data-rank="2" style="--rank:2" data-why="对照 Codex 的 HumanEval 单元测试，读懂本文分层生成代码时 pass@1 的提升。"><span class="bib-num">[1]</span><span class="bib-text"><span class="bib-authors">Mark Chen, Jerry Tworek, Heewoo Jun, Qiming Yuan, Henrique Ponde de Oliveira Pinto, Jared Kaplan, et al. </span><a class="bib-link" href="https://arxiv.org/abs/2107.03374" target="_blank" rel="noopener noreferrer" data-source="arXiv" title="在 arXiv 打开论文"><strong>Evaluating large language models trained on code.</strong></a><span class="bib-venue"> <em>arXiv:2107.03374</em>, 2021.</span></span></li><li class="bib-item" id="bib-kamath2021mdetr" hidden="until-found"><span class="bib-num">[2]</span><span class="bib-text"><span class="bib-authors">Aishwarya Kamath, Mannat Singh, Yann LeCun, Gabriel Synnaeve, Ishan Misra, and Nicolas Carion. </span><a class="bib-link" href="https://arxiv.org/abs/2104.12763" target="_blank" rel="noopener noreferrer" data-source="arXiv" title="在 arXiv 打开论文"><strong>MDETR-modulated detection for end-to-end multi-modal understanding.</strong></a><span class="bib-venue"> <em>ICCV</em>, 2021.</span></span></li><li class="bib-item" id="bib-gu2021open" hidden="until-found"><span class="bib-num">[3]</span><span class="bib-text"><span class="bib-authors">Xiuye Gu, Tsung-Yi Lin, Weicheng Kuo, and Yin Cui. </span><a class="bib-link" href="https://arxiv.org/abs/2104.13921" target="_blank" rel="noopener noreferrer" data-source="arXiv" title="在 arXiv 打开论文"><strong>Open-vocabulary object detection via vision and language knowledge distillation.</strong></a><span class="bib-venue"> <em>arXiv:2104.13921</em>, 2021.</span></span></li><li class="bib-item" id="bib-tellex2020robots" hidden="until-found"><span class="bib-num">[4]</span><span class="bib-text"><span class="bib-authors">Stefanie Tellex, Nakul Gopalan, Hadas Kress-Gazit, and Cynthia Matuszek. </span><a class="bib-link" href="https://arxiv.org/search/?query=Robots+that+use+language&amp;searchtype=title" target="_blank" rel="noopener noreferrer" data-source="arXiv 检索" title="未确认预印本编号，在 arXiv 检索原题"><strong>Robots that use language.</strong></a><span class="bib-venue"> <em>Review of Control, Robotics, and Autonomous Systems</em>, 2020.</span></span></li><li class="bib-item" id="bib-winograd1971procedures" hidden="until-found"><span class="bib-num">[5]</span><span class="bib-text"><span class="bib-authors">Terry Winograd. </span><a class="bib-link" href="https://arxiv.org/search/?query=Procedures+as+a+representation+for+data+in+a+computer+program+for+understanding+natural+language&amp;searchtype=title" target="_blank" rel="noopener noreferrer" data-source="arXiv 检索" title="未确认预印本编号，在 arXiv 检索原题"><strong>Procedures as a representation for data in a computer program for understanding natural language.</strong></a><span class="bib-venue"> <em>MIT PROJECT MAC</em>, 1971.</span></span></li><li class="bib-item" id="bib-dzifcak2009and" hidden="until-found"><span class="bib-num">[6]</span><span class="bib-text"><span class="bib-authors">Juraj Dzifcak, Matthias Scheutz, Chitta Baral, and Paul Schermerhorn. </span><a class="bib-link" href="https://arxiv.org/search/?query=What+to+do+and+how+to+do+it%3A+Translating+natural+language+directives+into+temporal+and+dynamic+logic+representation+for+goal+management+and+action+execution&amp;searchtype=title" target="_blank" rel="noopener noreferrer" data-source="arXiv 检索" title="未确认预印本编号，在 arXiv 检索原题"><strong>What to do and how to do it: Translating natural language directives into temporal and dynamic logic representation for goal management and action execution.</strong></a><span class="bib-venue"> <em>ICRA</em>, 2009.</span></span></li><li class="bib-item" id="bib-artzi2013weakly" hidden="until-found"><span class="bib-num">[7]</span><span class="bib-text"><span class="bib-authors">Yoav Artzi, and Luke Zettlemoyer. </span><a class="bib-link" href="https://arxiv.org/search/?query=Weakly+supervised+learning+of+semantic+parsers+for+mapping+instructions+to+actions&amp;searchtype=title" target="_blank" rel="noopener noreferrer" data-source="arXiv 检索" title="未确认预印本编号，在 arXiv 检索原题"><strong>Weakly supervised learning of semantic parsers for mapping instructions to actions.</strong></a><span class="bib-venue"> <em>TACL</em>, 2013.</span></span></li><li class="bib-item" id="bib-lynch2020language" hidden="until-found"><span class="bib-num">[8]</span><span class="bib-text"><span class="bib-authors">Corey Lynch, and Pierre Sermanet. </span><a class="bib-link" href="https://arxiv.org/abs/2005.07648" target="_blank" rel="noopener noreferrer" data-source="arXiv" title="在 arXiv 打开论文"><strong>Language conditioned imitation learning over unstructured data.</strong></a><span class="bib-venue"> <em>arXiv:2005.07648</em>, 2020.</span></span></li><li class="bib-item" id="bib-jang2022bc" hidden="until-found"><span class="bib-num">[9]</span><span class="bib-text"><span class="bib-authors">Eric Jang, Alex Irpan, Mohi Khansari, Daniel Kappler, Frederik Ebert, Corey Lynch, Sergey Levine, and Chelsea Finn. </span><a class="bib-link" href="https://arxiv.org/abs/2202.02005" target="_blank" rel="noopener noreferrer" data-source="arXiv" title="在 arXiv 打开论文"><strong>Bc-z: Zero-shot task generalization with robotic imitation learning.</strong></a><span class="bib-venue"> <em>CoRL</em>, 2022.</span></span></li><li class="bib-item" id="bib-mees2022calvin" hidden="until-found"><span class="bib-num">[10]</span><span class="bib-text"><span class="bib-authors">Oier Mees, Lukas Hermann, Erick Rosete-Beas, and Wolfram Burgard. </span><a class="bib-link" href="https://arxiv.org/abs/2112.03227" target="_blank" rel="noopener noreferrer" data-source="arXiv" title="在 arXiv 打开论文"><strong>CALVIN: A Benchmark for Language-Conditioned Policy Learning for Long-Horizon Robot Manipulation Tasks.</strong></a><span class="bib-venue"> <em>RA-L</em>, 2022.</span></span></li><li class="bib-item" id="bib-chowdhery2022palm" hidden="until-found"><span class="bib-num">[11]</span><span class="bib-text"><span class="bib-authors">Aakanksha Chowdhery, Sharan Narang, Jacob Devlin, Maarten Bosma, Gaurav Mishra, Adam Roberts, et al. </span><a class="bib-link" href="https://arxiv.org/abs/2204.02311" target="_blank" rel="noopener noreferrer" data-source="arXiv" title="在 arXiv 打开论文"><strong>Palm: Scaling language modeling with pathways.</strong></a><span class="bib-venue"> <em>arXiv:2204.02311</em>, 2022.</span></span></li><li class="bib-item" id="bib-brown2020language" hidden="until-found"><span class="bib-num">[12]</span><span class="bib-text"><span class="bib-authors">Tom Brown, Benjamin Mann, Nick Ryder, Melanie Subbiah, Jared D Kaplan, Prafulla Dhariwal, et al. </span><a class="bib-link" href="https://arxiv.org/abs/2005.14165" target="_blank" rel="noopener noreferrer" data-source="arXiv" title="在 arXiv 打开论文"><strong>Language models are few-shot learners.</strong></a><span class="bib-venue"> <em>NeurIPS</em>, 2020.</span></span></li><li class="bib-item" id="bib-zhang2022opt" hidden="until-found"><span class="bib-num">[13]</span><span class="bib-text"><span class="bib-authors">Susan Zhang, Stephen Roller, Naman Goyal, Mikel Artetxe, Moya Chen, Shuohui Chen, et al. </span><a class="bib-link" href="https://arxiv.org/abs/2205.01068" target="_blank" rel="noopener noreferrer" data-source="arXiv" title="在 arXiv 打开论文"><strong>Opt: Open pre-trained transformer language models.</strong></a><span class="bib-venue"> <em>arXiv:2205.01068</em>, 2022.</span></span></li><li class="bib-item" id="bib-huang2022language" hidden="until-found"><span class="bib-num">[14]</span><span class="bib-text"><span class="bib-authors">Wenlong Huang, Pieter Abbeel, Deepak Pathak, and Igor Mordatch. </span><a class="bib-link" href="https://arxiv.org/abs/2201.07207" target="_blank" rel="noopener noreferrer" data-source="arXiv" title="在 arXiv 打开论文"><strong>Language models as zero-shot planners: Extracting actionable knowledge for embodied agents.</strong></a><span class="bib-venue"> <em>arXiv:2201.07207</em>, 2022.</span></span></li><li class="bib-item" id="bib-kojima2022large" hidden="until-found"><span class="bib-num">[15]</span><span class="bib-text"><span class="bib-authors">Takeshi Kojima, Shixiang Shane Gu, Machel Reid, Yutaka Matsuo, and Yusuke Iwasawa. </span><a class="bib-link" href="https://arxiv.org/abs/2205.11916" target="_blank" rel="noopener noreferrer" data-source="arXiv" title="在 arXiv 打开论文"><strong>Large Language Models are Zero-Shot Reasoners.</strong></a><span class="bib-venue"> <em>arXiv:2205.11916</em>, 2022.</span></span></li><li class="bib-item" id="bib-zeng2022socratic" hidden="until-found"><span class="bib-num">[16]</span><span class="bib-text"><span class="bib-authors">Andy Zeng, Adrian Wong, Stefan Welker, Krzysztof Choromanski, Federico Tombari, Aveek Purohit, et al. </span><a class="bib-link" href="https://arxiv.org/abs/2204.00598" target="_blank" rel="noopener noreferrer" data-source="arXiv" title="原书目列出的作者顺序与 arXiv v1 一致，v2 增补作者并调整顺序。"><strong>Socratic models: Composing zero-shot multimodal reasoning with language.</strong></a><span class="bib-venue"> <em>arXiv:2204.00598</em>, 2022.</span></span></li><li class="bib-item" id="bib-ahn2022can" data-rank="1" style="--rank:1" data-why="先看 SayCan 如何从已有技能中选出可执行的动作，再看本文怎样用 Python 写出新的控制逻辑。"><span class="bib-num">[17]</span><span class="bib-text"><span class="bib-authors">Michael Ahn, Anthony Brohan, Noah Brown, Yevgen Chebotar, Omar Cortes, Byron David, et al. </span><a class="bib-link" href="https://arxiv.org/abs/2204.01691" target="_blank" rel="noopener noreferrer" data-source="arXiv" title="原书目的作者顺序对应 arXiv v1，v2 的作者名单有增补。"><strong>Do as i can, not as i say: Grounding language in robotic affordances.</strong></a><span class="bib-venue"> <em>arXiv:2204.01691</em>, 2022.</span></span></li><li class="bib-item" id="bib-huang2022inner" data-rank="4" style="--rank:4" data-why="对照 Inner Monologue 如何根据执行结果重新规划，理解本文如何在程序循环中直接读取感知反馈。"><span class="bib-num">[18]</span><span class="bib-text"><span class="bib-authors">Wenlong Huang, Fei Xia, Ted Xiao, Harris Chan, Jacky Liang, Pete Florence, et al. </span><a class="bib-link" href="https://arxiv.org/abs/2207.05608" target="_blank" rel="noopener noreferrer" data-source="arXiv" title="在 arXiv 打开论文"><strong>Inner Monologue: Embodied Reasoning through Planning with Language Models.</strong></a><span class="bib-venue"> <em>arXiv:2207.05608</em>, 2022.</span></span></li><li class="bib-item" id="bib-florence2022implicit" hidden="until-found"><span class="bib-num">[19]</span><span class="bib-text"><span class="bib-authors">Pete Florence, Corey Lynch, Andy Zeng, Oscar A Ramirez, Ayzaan Wahid, Laura Downs, et al. </span><a class="bib-link" href="https://arxiv.org/abs/2109.00137" target="_blank" rel="noopener noreferrer" data-source="arXiv" title="在 arXiv 打开论文"><strong>Implicit behavioral cloning.</strong></a><span class="bib-venue"> <em>CoRL</em>, 2022.</span></span></li><li class="bib-item" id="bib-zeng2019learning" hidden="until-found"><span class="bib-num">[20]</span><span class="bib-text"><span class="bib-authors">Andy Zeng. </span><a class="bib-link" href="https://arxiv.org/search/?query=Learning+visual+affordances+for+robotic+manipulation&amp;searchtype=title" target="_blank" rel="noopener noreferrer" data-source="arXiv 检索" title="未确认预印本编号，在 arXiv 检索原题"><strong>Learning visual affordances for robotic manipulation.</strong></a><span class="bib-venue"> 2019.</span></span></li><li class="bib-item" id="bib-kalashnikov2018scalable" hidden="until-found"><span class="bib-num">[21]</span><span class="bib-text"><span class="bib-authors">Dmitry Kalashnikov, Alex Irpan, Peter Pastor, Julian Ibarz, Alexander Herzog, Eric Jang, et al. </span><a class="bib-link" href="https://arxiv.org/abs/1806.10293" target="_blank" rel="noopener noreferrer" data-source="arXiv" title="CoRL 论文集沿用原题，arXiv 题名前另有方法名 QT-Opt。"><strong>Scalable deep reinforcement learning for vision-based robotic manipulation.</strong></a><span class="bib-venue"> <em>CoRL</em>, 2018.</span></span></li><li class="bib-item" id="bib-ouyang2022training" hidden="until-found"><span class="bib-num">[22]</span><span class="bib-text"><span class="bib-authors">Long Ouyang, Jeff Wu, Xu Jiang, Diogo Almeida, Carroll L Wainwright, Pamela Mishkin, et al. </span><a class="bib-link" href="https://arxiv.org/abs/2203.02155" target="_blank" rel="noopener noreferrer" data-source="arXiv" title="在 arXiv 打开论文"><strong>Training language models to follow instructions with human feedback.</strong></a><span class="bib-venue"> <em>arXiv:2203.02155</em>, 2022.</span></span></li><li class="bib-item" id="bib-hupkes2020compositionality" hidden="until-found"><span class="bib-num">[23]</span><span class="bib-text"><span class="bib-authors">Dieuwke Hupkes, Verna Dankers, Mathijs Mul, and Elia Bruni. </span><a class="bib-link" href="https://arxiv.org/abs/1908.08351" target="_blank" rel="noopener noreferrer" data-source="arXiv" title="在 arXiv 打开论文"><strong>Compositionality decomposed: How do neural networks generalise?.</strong></a><span class="bib-venue"> <em>JAIR</em>, 2020.</span></span></li><li class="bib-item" id="bib-breazeal2016social" hidden="until-found"><span class="bib-num">[24]</span><span class="bib-text"><span class="bib-authors">Cynthia Breazeal, Kerstin Dautenhahn, and Takayuki Kanda. </span><a class="bib-link" href="https://arxiv.org/search/?query=Social+robotics&amp;searchtype=title" target="_blank" rel="noopener noreferrer" data-source="arXiv 检索" title="未确认预印本编号，在 arXiv 检索原题"><strong>Social robotics.</strong></a><span class="bib-venue"> <em>Springer handbook of robotics</em>, 2016.</span></span></li><li class="bib-item" id="bib-kollar2010toward" hidden="until-found"><span class="bib-num">[25]</span><span class="bib-text"><span class="bib-authors">Thomas Kollar, Stefanie Tellex, Deb Roy, and Nicholas Roy. </span><a class="bib-link" href="https://arxiv.org/search/?query=Toward+understanding+natural+language+directions&amp;searchtype=title" target="_blank" rel="noopener noreferrer" data-source="arXiv 检索" title="未确认预印本编号，在 arXiv 检索原题"><strong>Toward understanding natural language directions.</strong></a><span class="bib-venue"> <em>HRI</em>, 2010.</span></span></li><li class="bib-item" id="bib-luketina2019ASO" hidden="until-found"><span class="bib-num">[26]</span><span class="bib-text"><span class="bib-authors">Jelena Luketina, Nantas Nardelli, Gregory Farquhar, Jakob N. Foerster, Jacob Andreas, Edward Grefenstette, S. Whiteson, and Tim Rocktäschel. </span><a class="bib-link" href="https://arxiv.org/abs/1906.03926" target="_blank" rel="noopener noreferrer" data-source="arXiv" title="在 arXiv 打开论文"><strong>A Survey of Reinforcement Learning Informed by Natural Language.</strong></a><span class="bib-venue"> <em>IJCAI</em>, 2019.</span></span></li><li class="bib-item" id="bib-macmahon2006walk" hidden="until-found"><span class="bib-num">[27]</span><span class="bib-text"><span class="bib-authors">Matt MacMahon, Brian Stankiewicz, and Benjamin Kuipers. </span><a class="bib-link" href="https://arxiv.org/search/?query=Walk+the+talk%3A+Connecting+language%2C+knowledge%2C+and+action+in+route+instructions&amp;searchtype=title" target="_blank" rel="noopener noreferrer" data-source="arXiv 检索" title="未确认预印本编号，在 arXiv 检索原题"><strong>Walk the talk: Connecting language, knowledge, and action in route instructions.</strong></a><span class="bib-venue"> <em>AAAI</em>, 2006.</span></span></li><li class="bib-item" id="bib-thomason2015learning" hidden="until-found"><span class="bib-num">[28]</span><span class="bib-text"><span class="bib-authors">Jesse Thomason, Shiqi Zhang, Raymond J Mooney, and Peter Stone. </span><a class="bib-link" href="https://arxiv.org/search/?query=Learning+to+interpret+natural+language+commands+through+human-robot+dialog&amp;searchtype=title" target="_blank" rel="noopener noreferrer" data-source="arXiv 检索" title="未确认预印本编号，在 arXiv 检索原题"><strong>Learning to interpret natural language commands through human-robot dialog.</strong></a><span class="bib-venue"> <em>IJCAI</em>, 2015.</span></span></li><li class="bib-item" id="bib-tellex2011understanding" hidden="until-found"><span class="bib-num">[29]</span><span class="bib-text"><span class="bib-authors">Stefanie Tellex, Thomas Kollar, Steven Dickerson, Matthew Walter, Ashis Banerjee, Seth Teller, and Nicholas Roy. </span><a class="bib-link" href="https://arxiv.org/search/?query=Understanding+natural+language+commands+for+robotic+navigation+and+mobile+manipulation&amp;searchtype=title" target="_blank" rel="noopener noreferrer" data-source="arXiv 检索" title="未确认预印本编号，在 arXiv 检索原题"><strong>Understanding natural language commands for robotic navigation and mobile manipulation.</strong></a><span class="bib-venue"> <em>AAAI</em>, 2011.</span></span></li><li class="bib-item" id="bib-shah2022lm" hidden="until-found"><span class="bib-num">[30]</span><span class="bib-text"><span class="bib-authors">Dhruv Shah, Blazej Osinski, Brian Ichter, and Sergey Levine. </span><a class="bib-link" href="https://arxiv.org/abs/2207.04429" target="_blank" rel="noopener noreferrer" data-source="arXiv" title="在 arXiv 打开论文"><strong>LM-Nav: Robotic Navigation with Large Pre-Trained Models of Language, Vision, and Action.</strong></a><span class="bib-venue"> <em>arXiv:2207.04429</em>, 2022.</span></span></li><li class="bib-item" id="bib-matuszek2013learning" hidden="until-found"><span class="bib-num">[31]</span><span class="bib-text"><span class="bib-authors">Cynthia Matuszek, Evan Herbst, Luke Zettlemoyer, and Dieter Fox. </span><a class="bib-link" href="https://arxiv.org/search/?query=Learning+to+parse+natural+language+commands+to+a+robot+control+system&amp;searchtype=title" target="_blank" rel="noopener noreferrer" data-source="arXiv 检索" title="未确认预印本编号，在 arXiv 检索原题"><strong>Learning to parse natural language commands to a robot control system.</strong></a><span class="bib-venue"> <em>Experimental robotics</em>, 2013.</span></span></li><li class="bib-item" id="bib-thomason2020jointly" hidden="until-found"><span class="bib-num">[32]</span><span class="bib-text"><span class="bib-authors">Jesse Thomason, Aishwarya Padmakumar, Jivko Sinapov, Nick Walker, Yuqian Jiang, Harel Yedidsion, et al. </span><a class="bib-link" href="https://arxiv.org/search/?query=Jointly+improving+parsing+and+perception+for+natural+language+commands+through+human-robot+dialog&amp;searchtype=title" target="_blank" rel="noopener noreferrer" data-source="arXiv 检索" title="未确认预印本编号，在 arXiv 检索原题"><strong>Jointly improving parsing and perception for natural language commands through human-robot dialog.</strong></a><span class="bib-venue"> <em>JAIR</em>, 2020.</span></span></li><li class="bib-item" id="bib-nair2022learning" hidden="until-found"><span class="bib-num">[33]</span><span class="bib-text"><span class="bib-authors">Suraj Nair, Eric Mitchell, Kevin Chen, Silvio Savarese, Chelsea Finn, et al. </span><a class="bib-link" href="https://arxiv.org/abs/2109.01115" target="_blank" rel="noopener noreferrer" data-source="arXiv" title="原书目用 et al. 省略了 Brian Ichter，arXiv 和 CoRL 论文集均列出六位作者。"><strong>Learning language-conditioned robot behavior from offline data and crowd-sourced annotation.</strong></a><span class="bib-venue"> <em>CoRL</em>, 2022.</span></span></li><li class="bib-item" id="bib-andreas2017learning" hidden="until-found"><span class="bib-num">[34]</span><span class="bib-text"><span class="bib-authors">Jacob Andreas, Dan Klein, and Sergey Levine. </span><a class="bib-link" href="https://arxiv.org/abs/1711.00482" target="_blank" rel="noopener noreferrer" data-source="arXiv" title="在 arXiv 打开论文"><strong>Learning with latent language.</strong></a><span class="bib-venue"> <em>arXiv:1711.00482</em>, 2017.</span></span></li><li class="bib-item" id="bib-sharma2022correcting" hidden="until-found"><span class="bib-num">[35]</span><span class="bib-text"><span class="bib-authors">Pratyusha Sharma, Balakumar Sundaralingam, Valts Blukis, Chris Paxton, Tucker Hermans, Antonio Torralba, Jacob Andreas, and Dieter Fox. </span><a class="bib-link" href="https://arxiv.org/abs/2204.05186" target="_blank" rel="noopener noreferrer" data-source="arXiv" title="在 arXiv 打开论文"><strong>Correcting Robot Plans with Natural Language Feedback.</strong></a><span class="bib-venue"> <em>arXiv:2204.05186</em>, 2022.</span></span></li><li class="bib-item" id="bib-shridhar2022cliport" data-rank="3" style="--rank:3" data-why="拆开 CLIPort 的语义识别与空间定位两条路径，理解桌面实验中它既能充当抓放原语，又能独立作为基线。"><span class="bib-num">[36]</span><span class="bib-text"><span class="bib-authors">Mohit Shridhar, Lucas Manuelli, and Dieter Fox. </span><a class="bib-link" href="https://arxiv.org/abs/2109.12098" target="_blank" rel="noopener noreferrer" data-source="arXiv" title="在 arXiv 打开论文"><strong>Cliport: What and where pathways for robotic manipulation.</strong></a><span class="bib-venue"> <em>CoRL</em>, 2021.</span></span></li><li class="bib-item" id="bib-stepputtis2020language" hidden="until-found"><span class="bib-num">[37]</span><span class="bib-text"><span class="bib-authors">Simon Stepputtis, Joseph Campbell, Mariano Phielipp, Stefan Lee, Chitta Baral, and Heni Ben Amor. </span><a class="bib-link" href="https://arxiv.org/abs/2010.12083" target="_blank" rel="noopener noreferrer" data-source="arXiv" title="在 arXiv 打开论文"><strong>Language-conditioned imitation learning for robot manipulation tasks.</strong></a><span class="bib-venue"> <em>NeurIPS</em>, 2020.</span></span></li><li class="bib-item" id="bib-jiang2019language" hidden="until-found"><span class="bib-num">[38]</span><span class="bib-text"><span class="bib-authors">Yiding Jiang, Shixiang Shane Gu, Kevin P Murphy, and Chelsea Finn. </span><a class="bib-link" href="https://arxiv.org/abs/1906.07343" target="_blank" rel="noopener noreferrer" data-source="arXiv" title="在 arXiv 打开论文"><strong>Language as an abstraction for hierarchical deep reinforcement learning.</strong></a><span class="bib-venue"> <em>NeurIPS</em>, 2019.</span></span></li><li class="bib-item" id="bib-goyal2020pixl2r" hidden="until-found"><span class="bib-num">[39]</span><span class="bib-text"><span class="bib-authors">Prasoon Goyal, Scott Niekum, and Raymond J Mooney. </span><a class="bib-link" href="https://arxiv.org/abs/2007.15543" target="_blank" rel="noopener noreferrer" data-source="arXiv" title="在 arXiv 打开论文"><strong>Pixl2r: Guiding reinforcement learning using natural language by mapping pixels to rewards.</strong></a><span class="bib-venue"> <em>arXiv:2007.15543</em>, 2020.</span></span></li><li class="bib-item" id="bib-cideron2019self" hidden="until-found"><span class="bib-num">[40]</span><span class="bib-text"><span class="bib-authors">Geoffrey Cideron, Mathieu Seurin, Florian Strub, and Olivier Pietquin. </span><a class="bib-link" href="https://arxiv.org/abs/1910.09451v2" target="_blank" rel="noopener noreferrer" data-source="arXiv" title="链接指向保留原题的 2019 年 v2。2020 年 v3 将标题改为以 HIGhER 开头。"><strong>Self-educated language agent with hindsight experience replay for instruction following.</strong></a><span class="bib-venue"> <em>DeepMind</em>, 2019.</span></span></li><li class="bib-item" id="bib-misra2017mapping" hidden="until-found"><span class="bib-num">[41]</span><span class="bib-text"><span class="bib-authors">Dipendra Misra, John Langford, and Yoav Artzi. </span><a class="bib-link" href="https://arxiv.org/abs/1704.08795" target="_blank" rel="noopener noreferrer" data-source="arXiv" title="在 arXiv 打开论文"><strong>Mapping instructions and visual observations to actions with reinforcement learning.</strong></a><span class="bib-venue"> <em>arXiv:1704.08795</em>, 2017.</span></span></li><li class="bib-item" id="bib-akakzia2020grounding" hidden="until-found"><span class="bib-num">[42]</span><span class="bib-text"><span class="bib-authors">Ahmed Akakzia, Cédric Colas, Pierre-Yves Oudeyer, Mohamed Chetouani, and Olivier Sigaud. </span><a class="bib-link" href="https://arxiv.org/abs/2006.07185" target="_blank" rel="noopener noreferrer" data-source="arXiv" title="在 arXiv 打开论文"><strong>Grounding language to autonomously-acquired skills via goal generation.</strong></a><span class="bib-venue"> <em>arXiv:2006.07185</em>, 2020.</span></span></li><li class="bib-item" id="bib-drori2022neural" hidden="until-found"><span class="bib-num">[43]</span><span class="bib-text"><span class="bib-authors">Iddo Drori, Sarah Zhang, Reece Shuttleworth, Leonard Tang, Albert Lu, Elizabeth Ke, et al. </span><a class="bib-link" href="https://arxiv.org/abs/2112.15594" target="_blank" rel="noopener noreferrer" data-source="arXiv" title="在 arXiv 打开论文"><strong>A neural network solves, explains, and generates university math problems by program synthesis and few-shot learning at human level.</strong></a><span class="bib-venue"> <em>PNAS</em>, 2022.</span></span></li><li class="bib-item" id="bib-lewkowycz2022solving" hidden="until-found"><span class="bib-num">[44]</span><span class="bib-text"><span class="bib-authors">Aitor Lewkowycz, Anders Andreassen, David Dohan, Ethan Dyer, Henryk Michalewski, Vinay Ramasesh, et al. </span><a class="bib-link" href="https://arxiv.org/abs/2206.14858" target="_blank" rel="noopener noreferrer" data-source="arXiv" title="在 arXiv 打开论文"><strong>Solving Quantitative Reasoning Problems with Language Models.</strong></a><span class="bib-venue"> <em>arXiv:2206.14858</em>, 2022.</span></span></li><li class="bib-item" id="bib-cobbe2021training" hidden="until-found"><span class="bib-num">[45]</span><span class="bib-text"><span class="bib-authors">Karl Cobbe, Vineet Kosaraju, Mohammad Bavarian, Jacob Hilton, Reiichiro Nakano, Christopher Hesse, and John Schulman. </span><a class="bib-link" href="https://arxiv.org/abs/2110.14168" target="_blank" rel="noopener noreferrer" data-source="arXiv" title="原书目采用 arXiv v1 的七位作者，v2 增补了五位作者。"><strong>Training verifiers to solve math word problems.</strong></a><span class="bib-venue"> <em>arXiv:2110.14168</em>, 2021.</span></span></li><li class="bib-item" id="bib-zhou2022least" hidden="until-found"><span class="bib-num">[46]</span><span class="bib-text"><span class="bib-authors">Denny Zhou, Nathanael Schärli, Le Hou, Jason Wei, Nathan Scales, Xuezhi Wang, et al. </span><a class="bib-link" href="https://arxiv.org/abs/2205.10625" target="_blank" rel="noopener noreferrer" data-source="arXiv" title="原书目采用 arXiv v1 的署名，后续版本增列 Claire Cui。"><strong>Least-to-Most Prompting Enables Complex Reasoning in Large Language Models.</strong></a><span class="bib-venue"> <em>arXiv:2205.10625</em>, 2022.</span></span></li><li class="bib-item" id="bib-wei2022chain" hidden="until-found"><span class="bib-num">[47]</span><span class="bib-text"><span class="bib-authors">Jason Wei, Xuezhi Wang, Dale Schuurmans, Maarten Bosma, Brian Ichter, Fei Xia, et al. </span><a class="bib-link" href="https://arxiv.org/abs/2201.11903" target="_blank" rel="noopener noreferrer" data-source="arXiv" title="在 arXiv 打开论文"><strong>Chain of thought prompting elicits reasoning in large language models.</strong></a><span class="bib-venue"> <em>arXiv:2201.11903</em>, 2022.</span></span></li><li class="bib-item" id="bib-austin2021program" hidden="until-found"><span class="bib-num">[48]</span><span class="bib-text"><span class="bib-authors">Jacob Austin, Augustus Odena, Maxwell Nye, Maarten Bosma, Henryk Michalewski, David Dohan, et al. </span><a class="bib-link" href="https://arxiv.org/abs/2108.07732" target="_blank" rel="noopener noreferrer" data-source="arXiv" title="在 arXiv 打开论文"><strong>Program synthesis with large language models.</strong></a><span class="bib-venue"> <em>arXiv:2108.07732</em>, 2021.</span></span></li><li class="bib-item" id="bib-ellis2020dreamcoder" hidden="until-found"><span class="bib-num">[49]</span><span class="bib-text"><span class="bib-authors">Kevin Ellis, Catherine Wong, Maxwell Nye, Mathias Sable-Meyer, Luc Cary, Lucas Morales, et al. </span><a class="bib-link" href="https://arxiv.org/abs/2006.08381" target="_blank" rel="noopener noreferrer" data-source="arXiv" title="在 arXiv 打开论文"><strong>Dreamcoder: Growing generalizable, interpretable knowledge with wake-sleep bayesian program learning.</strong></a><span class="bib-venue"> <em>arXiv:2006.08381</em>, 2020.</span></span></li><li class="bib-item" id="bib-tian2020learning" hidden="until-found"><span class="bib-num">[50]</span><span class="bib-text"><span class="bib-authors">Lucas Tian, Kevin Ellis, Marta Kryven, and Josh Tenenbaum. </span><a class="bib-link" href="https://arxiv.org/abs/2008.03519" target="_blank" rel="noopener noreferrer" data-source="arXiv" title="在 arXiv 打开论文"><strong>Learning abstract structure for drawing by efficient motor program induction.</strong></a><span class="bib-venue"> <em>NeurIPS</em>, 2020.</span></span></li><li class="bib-item" id="bib-trivedi2021learning" hidden="until-found"><span class="bib-num">[51]</span><span class="bib-text"><span class="bib-authors">Dweep Trivedi, Jesse Zhang, Shao-Hua Sun, and Joseph J Lim. </span><a class="bib-link" href="https://arxiv.org/abs/2108.13643" target="_blank" rel="noopener noreferrer" data-source="arXiv" title="在 arXiv 打开论文"><strong>Learning to synthesize programs as interpretable and generalizable policies.</strong></a><span class="bib-venue"> <em>NeurIPS</em>, 2021.</span></span></li><li class="bib-item" id="bib-mees2020composing" hidden="until-found"><span class="bib-num">[52]</span><span class="bib-text"><span class="bib-authors">Oier Mees, and Wolfram Burgard. </span><a class="bib-link" href="https://arxiv.org/abs/2102.08094" target="_blank" rel="noopener noreferrer" data-source="arXiv" title="在 arXiv 打开论文"><strong>Composing pick-and-place tasks by grounding language.</strong></a><span class="bib-venue"> <em>ISER</em>, 2020.</span></span></li><li class="bib-item" id="bib-liu2022structformer" hidden="until-found"><span class="bib-num">[53]</span><span class="bib-text"><span class="bib-authors">Weiyu Liu, Chris Paxton, Tucker Hermans, and Dieter Fox. </span><a class="bib-link" href="https://arxiv.org/abs/2110.10189" target="_blank" rel="noopener noreferrer" data-source="arXiv" title="在 arXiv 打开论文"><strong>Structformer: Learning spatial structure for language-guided semantic rearrangement of novel objects.</strong></a><span class="bib-venue"> <em>ICRA</em>, 2022.</span></span></li><li class="bib-item" id="bib-yuan2022sornet" hidden="until-found"><span class="bib-num">[54]</span><span class="bib-text"><span class="bib-authors">Wentao Yuan, Chris Paxton, Karthik Desingh, and Dieter Fox. </span><a class="bib-link" href="https://arxiv.org/abs/2109.03891" target="_blank" rel="noopener noreferrer" data-source="arXiv" title="在 arXiv 打开论文"><strong>SORNet: Spatial object-centric representations for sequential manipulation.</strong></a><span class="bib-venue"> <em>CoRL</em>, 2022.</span></span></li><li class="bib-item" id="bib-bucker2022reshaping" hidden="until-found"><span class="bib-num">[55]</span><span class="bib-text"><span class="bib-authors">Arthur Bucker, Luis Figueredo, Sami Haddadin, Ashish Kapoor, Shuang Ma, and Rogerio Bonatti. </span><a class="bib-link" href="https://arxiv.org/abs/2203.13411" target="_blank" rel="noopener noreferrer" data-source="arXiv" title="在 arXiv 打开论文"><strong>Reshaping Robot Trajectories Using Natural Language Commands: A Study of Multi-Modal Data Alignment Using Transformers.</strong></a><span class="bib-venue"> <em>arXiv:2203.13411</em>, 2022.</span></span></li><li class="bib-item" id="bib-bobu2022learning" hidden="until-found"><span class="bib-num">[56]</span><span class="bib-text"><span class="bib-authors">Andreea Bobu, Chris Paxton, Wei Yang, Balakumar Sundaralingam, Yu-Wei Chao, Maya Cakmak, and Dieter Fox. </span><a class="bib-link" href="https://arxiv.org/abs/2111.05251" target="_blank" rel="noopener noreferrer" data-source="arXiv" title="在 arXiv 打开论文"><strong>Learning perceptual concepts by bootstrapping from human queries.</strong></a><span class="bib-venue"> <em>RA-L</em>, 2022.</span></span></li><li class="bib-item" id="bib-wu2021recursively" hidden="until-found"><span class="bib-num">[57]</span><span class="bib-text"><span class="bib-authors">Jeff Wu, Long Ouyang, Daniel M Ziegler, Nisan Stiennon, Ryan Lowe, Jan Leike, and Paul Christiano. </span><a class="bib-link" href="https://arxiv.org/abs/2109.10862" target="_blank" rel="noopener noreferrer" data-source="arXiv" title="在 arXiv 打开论文"><strong>Recursively summarizing books with human feedback.</strong></a><span class="bib-venue"> <em>arXiv:2109.10862</em>, 2021.</span></span></li><li class="bib-item" id="bib-xu2022systematic" hidden="until-found"><span class="bib-num">[58]</span><span class="bib-text"><span class="bib-authors">Frank F Xu, Uri Alon, Graham Neubig, and Vincent Josua Hellendoorn. </span><a class="bib-link" href="https://arxiv.org/abs/2202.13169" target="_blank" rel="noopener noreferrer" data-source="arXiv" title="在 arXiv 打开论文"><strong>A systematic evaluation of large language models of code.</strong></a><span class="bib-venue"> <em>MAPS</em>, 2022.</span></span></li><li class="bib-item" id="bib-zakka2022xirl" hidden="until-found"><span class="bib-num">[59]</span><span class="bib-text"><span class="bib-authors">Kevin Zakka, Andy Zeng, Pete Florence, Jonathan Tompson, Jeannette Bohg, and Debidatta Dwibedi. </span><a class="bib-link" href="https://arxiv.org/abs/2106.03911" target="_blank" rel="noopener noreferrer" data-source="arXiv" title="在 arXiv 打开论文"><strong>Xirl: Cross-embodiment inverse reinforcement learning.</strong></a><span class="bib-venue"> <em>CoRL</em>, 2022.</span></span></li><li class="bib-item" id="bib-ganapathi2022implicit" hidden="until-found"><span class="bib-num">[60]</span><span class="bib-text"><span class="bib-authors">Aditya Ganapathi, Pete Florence, Jake Varley, Kaylee Burns, Ken Goldberg, and Andy Zeng. </span><a class="bib-link" href="https://arxiv.org/abs/2203.01983" target="_blank" rel="noopener noreferrer" data-source="arXiv" title="在 arXiv 打开论文"><strong>Implicit Kinematic Policies: Unifying Joint and Cartesian Action Spaces in End-to-End Robot Learning.</strong></a><span class="bib-venue"> <em>arXiv:2203.01983</em>, 2022.</span></span></li></ol>
+<button id="refs-toggle" class="end-action" type="button" aria-expanded="false" aria-controls="reference-list">展开全部 60 篇</button></section>
+
+<p></p>
+
+<section class="appendix-group" aria-label="附录" id="appendices"><div class="appendix-head" role="heading" aria-level="2" aria-label="附录" data-count="13"><button id="apps-toggle" class="end-action" type="button" aria-expanded="false" aria-controls="app-A-body app-B-body app-C-body app-D-body app-E-body app-F-body app-G-body app-H-body app-I-body app-J-body app-K-body app-L-body app-M-body">全部展开</button></div><h2 id="app-A" class="app-title"><span class="sec-num">A</span>提示工程<span class="en-title">（Prompt Engineering）</span><button class="app-toggle" type="button" aria-expanded="false" aria-label="切换附录 A" aria-controls="app-A-body"></button></h2>
+
+<div id="app-A-body" class="app-body" hidden="until-found"><p id="passage-103">要让 LMP 通过生成代码可靠地完成任务，需要精心设计提示。提示可以很短，但内容必须与任务相关，表述也要具体。下面介绍我们为本文设计提示时遵循的几条通用原则。</p>
+
+<p id="passage-104">提示中的代码<em>没有错误</em>，这一点至关重要。提示中的错误会导致模型给出不可靠甚至错误的回答。反过来，如果 LMP 针对某条指令写出了错误的代码，提示设计者首先应检查提示中是否有错误，尤其要检查与该指令最相关的示例。要减少语法错误，一个简单的办法是用支持语法高亮的代码编辑器编写提示。</p>
+
+<p id="passage-105">提示中的变量名或函数名常常有歧义。为使模型在这种情况下也能可靠地作答，提示中的各个示例应以一致的方式处理这些歧义。如果一个示例把名为 <code>point</code> 的变量当作 <code>numpy.ndarray</code> 对象，另一个示例却把它当作 <code>shapely.geometry.Point</code> 对象，LMP 就无法“决定”该遵循哪一种约定，回答也就不可靠。另一种消除歧义的办法是给出非正式的<span class="kw-en">type hints</span>（类型提示）。例如，在变量名后加上 <code>_np</code> 来表明变量的类型，或在函数名后加上这一后缀来表明返回值的类型。一般来说，变量名和函数名越具体，结果就越一致。</p>
+
+<p id="passage-106">使用第三方库时，提示里未必需要写导入语句。我们发现，即便没有这些语句，LMP 也能生成调用 NumPy 和 SciPy 的代码。不过，显式写出导入语句确实能提高可靠性，让 LMP 在需要时更有可能使用这些库。使用第一方库时，如果函数名含义明确、符合常用约定（如以 <code>set_</code> 和 <code>get_</code> 开头），并且指明了返回对象的格式（如 <code>get_bbox_xyxy</code>），模型就能更准确地调用函数。提示信息（Hints）中的导入语句应按导入函数的格式来写。例如，在 Python 中应写作 <code>from utils import function_name</code>，避免写成 <code>import function_name</code>。如果用后一种写法，LMP 可能会把导入的名称当作包名，在生成的代码里写出 <code>function_name.function_name()</code>。</p>
+
+<p id="passage-107">LMP 的一类失败与生成代码的正确性有关。例如，调用内部或外部 API 时遗漏参数等小错误，可以通过一条提示信息或一个示例展示正确用法来修正。对变量类型的错误假设也可以用类似的方法纠正。其他编程错误可以通过描述性的函数名来缓解，引导模型恰当地使用库（如 <code>perform_function_with_np()</code>），也可以提示模型采用简洁的代码逻辑（如 <code># implement in one line.</code>）。虽然可以用 LLM 编辑代码并修复错误（例如使用 OpenAI 的代码编辑 API），但根据我们的经验，这种方法的效果并不稳定。它未必能纠正错误，有时还会改变函数的功能，因此我们的实验没有采用这种方法。</p>
+
+</div><h2 id="app-B" class="app-title"><span class="sec-num">B</span>方法部分使用的提示<span class="en-title">（Method Section Prompts）</span><button class="app-toggle" type="button" aria-expanded="false" aria-label="切换附录 B" aria-controls="app-B-body"></button></h2>
+
+<div id="app-B-body" class="app-body" hidden="until-found"><h3 id="sub-B-1"><span class="sec-num">B.1</span>基于语言的推理<span class="en-title">（Language-based reasoning）</span></h3>
+
+<p id="passage-110">完整提示如下。</p>
+
+<pre class="paper-listing" id="passage-111"><code>objs = ['green block', 'green bowl', 'yellow block', 'yellow bowl']
+# the yellow block.
+ret_val = 'yellow block'
+# the blocks.
+ret_val = ['green block', 'yellow block']</code></pre>
+
+<h3 id="sub-B-2"><span class="sec-num">B.2</span>第一方库<span class="en-title">（First-party）</span></h3>
+
+<p id="passage-113">完整提示如下。</p>
+
+<pre class="paper-listing" id="passage-114"><code>from utils import get_pos, put_first_on_second
+objs = ['gray block', 'gray bowl']
+# put the gray block on the gray bowl.
+put_first_on_second('gray block', 'gray bowl')
+objs = ['purple block', 'purple bowl']
+# move the purple bowl toward the left.
+target_pos = get_pos('purple bowl') + [-0.3, 0]
+put_first_on_second('purple bowl', target_pos)</code></pre>
+
+<h3 id="sub-B-3"><span class="sec-num">B.3</span>结合语言推理、第三方库和第一方库<span class="en-title">（Combining language reasoning, third-party, and first-party libraries）</span></h3>
+
+<p id="passage-116">完整提示如下。</p>
+
+<pre class="paper-listing" id="passage-117"><code>import numpy as np
+from utils import get_pos, put_first_on_second
+objs = ['cyan block', 'cyan bowl', 'pink bowl']
+# put the cyan block in cyan bowl.
+put_first_on_second('cyan block', 'cyan bowl')
+objs = ['gray block', 'silver block', 'gray bowl']
+# place the top most block on the gray bowl.
+names = ['gray block', 'silver block']
+positions = np.array([get_pos(name) for name in names])
+name = names[np.argmax(positions[:,1])]
+put_first_on_second(name, 'gray bowl')
+objs = ['purple block', 'purple bowl']
+# put the purple bowl to the left of the purple block.
+target_pos = get_pos('purple block') + [-0.3, 0]
+put_first_on_second('purple bowl', target_pos)</code></pre>
+
+<h3 id="sub-B-4"><span class="sec-num">B.4</span>LMP 可以组合使用<span class="en-title">（LMPs can be composed）</span></h3>
+
+<p id="passage-119">完整提示如下。</p>
+
+<pre class="paper-listing" id="passage-120"><code>import numpy as np
+from utils import get_pos, put_first_on_second, parse_obj
+objs = ['yellow block', 'yellow bowl', 'gray block', 'gray bowl']
+# move the sun colored block toward the left.
+block_name = parse_obj('sun colored block')
+target_pos = get_pos(block_name) + [-0.3, 0]
+put_first_on_second(block_name, target_pos)
+objs = ['white block', 'white bowl', 'yellow block', 'yellow bowl']
+# place the block closest to the blue bowl on the other bowl.
+block_name = parse_obj('the block closest to the blue bowl')
+bowl_name = parse_obj('a bowl other than the blue bowl')
+put_first_on_second(block_name, bowl_name)</code></pre>
+
+<h3 id="sub-B-5"><span class="sec-num">B.5</span><code>parse_obj</code> 的提示<span class="en-title">（parse_obj prompt）</span></h3>
+
+<p id="passage-122">完整提示如下。</p>
+
+<pre class="paper-listing" id="passage-123"><code>import numpy as np
+from utils import get_pos
+objs = ['brown bowl', 'green block', 'brown block', 'green bowl']
+# the blocks.
+ret_val = ['brown block', 'green block']
+# the sky colored block.
+ret_val = 'blue block'
+objs = ['orange block', 'cyan block', 'purple bowl', 'gray bowl']
+# the right most block.
+block_names = ['orange block', 'cyan block']
+block_positions = np.array([
+                    get_pos(block_name) for block_name in block_names])
+right_block_name = block_names[np.argmax(block_positions[:, 0])]
+ret_val = right_block_name</code></pre>
+
+</div><h2 id="app-C" class="app-title"><span class="sec-num">C</span>代码推理与自然语言推理的比较<span class="en-title">（Reasoning with Code vs. Natural Language）</span><button class="app-toggle" type="button" aria-expanded="false" aria-label="切换附录 C" aria-controls="app-C-body"></button></h2>
+
+<div id="app-C-body" class="app-body" hidden="until-found"><p id="passage-125">为了研究如何让 LLM 借助 LMP 进行与机器人相关的推理，并与自然语言推理作比较，我们构建了一个包含两组任务的基准。第一组要求根据空间几何描述在场景中选择物体，第二组要求根据空间几何描述选择位置坐标。物体选择任务有 28 道题，指令示例为“找出离蓝碗最近的积木的名称”，提示中会提供一份积木和碗的位置列表作为输入上下文。位置选择任务有 23 道题，指令示例为“在从青色碗到蓝色碗的直线上插值生成 3 个点”。在位置选择任务中，只有当 LLM 生成的答案中所有坐标与真值的偏差都在 1 cm 以内时，才判定答案正确。</p>
+
+<p id="passage-126">我们将 LMP 与两种自然语言推理方法进行比较。（1）<strong>直接作答（Vanilla）</strong>。给定场景描述（如物体位置列表）和问题后，模型直接输出答案，例如“问：最上方的是哪块积木？” $\rightarrow$ “答：红色积木”。（2）<strong>思维链（Chain of Thought，CoT）</strong> [<a class="cite-link" href="#bib-wei2022chain">47</a>]。提示中给出中间步骤的示例，引导模型逐步推理。例如，在判断哪块积木位于最上方之前，先让 LLM 列出场景中所有积木的 $y$ 坐标。</p>
+
+<div class="paper-table-block" id="tab-4">
+  <div class="table-caption"><span class="plate-head"><strong class="plate-no">表 4<span class="plate-punct">：</span></strong><span id="tab-4-title" class="plate-title"><span class="plate-short" aria-label="空间几何推理中代码与自然语言的比较" data-title="空间几何推理中代码与自然语言的比较"></span></span><span class="plate-tools"><button type="button" class="plate-bars" title="用数据条比较百分比，固定范围 0–100%" aria-pressed="false"><svg viewBox="0 0 24 24" class="ico" aria-hidden="true"><path d="M4 3v18M8 6h9M8 12h13M8 18h5"></path></svg>数据条</button><button type="button" class="plate-open" title="放大并对照原文" aria-haspopup="dialog" aria-label="放大表 4并对照原文"><svg viewBox="0 0 24 24" class="ico" aria-hidden="true"><path d="M4 10V4h6m4 0h6v6M4 14v6h6m4 0h6v-6"></path></svg>放大</button></span></span><span class="plate-desc">在空间几何推理中，使用代码取得的成功率（平均值，%）高于使用直接作答或思维链提示的自然语言推理。</span></div>
+  <div class="table-scroll"><table class="paper-table" aria-labelledby="tab-4-title">
+    <thead><tr><th scope="col">任务</th><th class="num" scope="col">自然语言（直接作答）</th><th class="num" scope="col">自然语言（CoT [<a class="cite-link" href="#bib-wei2022chain">47</a>]）</th><th class="num" scope="col">代码（LMP，本文）</th></tr></thead>
+    <tbody><tr class="rule-above"><td>物体选择</td><td class="num metric" style="--score:39%">39</td><td class="num metric" style="--score:68%">68</td><td class="num metric best" style="--score:96%"><strong>96</strong></td></tr><tr><td>位置选择</td><td class="num metric" style="--score:30%">30</td><td class="num metric" style="--score:48%">48</td><td class="num metric best" style="--score:100%"><strong>100</strong></td></tr><tr><td>总体</td><td class="num metric" style="--score:35%">35</td><td class="num metric" style="--score:58%">58</td><td class="num metric best" style="--score:98%"><strong>98</strong></td></tr></tbody>
+  </table></div>
+</div>
+
+<p id="passage-128"><a href="#tab-4" class="plate-ref" aria-haspopup="dialog">表 4</a> 的结果表明，LMP 的准确率接近 100%，优于 CoT，而 CoT 又优于直接作答。CoT 使 LLM 能推断关系和次序（例如哪个坐标在另一个坐标的右侧），但在需要精确计算或进行多步数值计算时会出错。LMP 生成的代码可以用 Python 进行这类计算，而且经常借助外部库完成更复杂的运算（例如用 NumPy 做向量加法）。CoT 与 LMP 并不互斥。可以通过 CoT 提示模型“逐步”生成代码，以解决更复杂的任务，本文尚未探索这一方向。</p>
+
+</div><h2 id="app-D" class="app-title"><span class="sec-num">D</span>HumanEval 代码生成的补充结果<span class="en-title">（CodeGen HumanEval Additional Results）</span><button class="app-toggle" type="button" aria-expanded="false" aria-label="切换附录 D" aria-controls="app-D-body"></button></h2>
+
+<div id="app-D-body" class="app-body" hidden="until-found"><p id="passage-130">这里给出 HumanEval 实验的补充结果。我们共测试了较大规模的 Codex 模型（code-davinci-002）的三种使用方式。我们的方法是“分层代码生成 + 分层提示”，提示中包含调用尚未定义的函数的示例，鼓励 LLM 也这样做。对照方法有两种。“扁平代码生成 + 无提示”基本上就是直接使用 LLM。考虑到我们的分层方法有提示，为了与扁平代码生成进行公平比较，还测试了“扁平代码生成 + 扁平提示”。每种提示都只包含 2 个示例。</p>
+
+<p id="passage-131"><strong>扁平代码生成的提示</strong></p>
+
+<pre class="paper-listing" id="passage-132"><code>prompt_f_gen_flat = '''
+def get_total(xs: List[float]) -&gt; float:
+    """Find the sum of a list of numbers called xs.
+    """
+    return sum(xs)
+# end of function
+
+def get_abs_diff_between_means(xs0: List[float],
+                                    xs1: List[float]) -&gt; float:
+    """Get the absolute difference between the means of two
+    lists of numbers.
+    m0 = sum(xs0) / len(xs0)
+    m1 = sum(xs1) / len(xs1)
+    return abs(m0 - m1)
+# end of function</code></pre>
+
+<p id="passage-133"><strong>分层代码生成的提示</strong></p>
+
+<pre class="paper-listing" id="passage-134"><code>def get_total(xs: List[float]) -&gt; float:
+    """Find the sum of a list of numbers called xs.
+    """
+    return sum(xs)
+# end of function
+
+def get_abs_diff_between_means(xs0: List[float],
+                                    xs1: List[float]) -&gt; float:
+    """Get the absolute difference between the means of two lists of
+    numbers.
+    """
+    m0 = get_mean(xs0)
+    m1 = get_mean(xs1)
+    return abs(m0 - m1)
+# end of function</code></pre>
+
+<p id="passage-135">注意，分层提示唯一的区别是调用了尚未定义的函数 <code>get_mean</code> 来计算均值，省去了直接计算均值的步骤。这就“允许”LLM 在生成的代码中也调用尚未定义的函数。</p>
+
+<p id="passage-136">与以往的工作 [<a class="cite-link" href="#bib-chen2021evaluating">1</a>, <a class="cite-link" href="#bib-chowdhery2022palm">11</a>, <a class="cite-link" href="#bib-xu2022systematic">58</a>] 类似，我们报告了采用最可能的输出时的通过率（即“贪心”解码，将温度设为 0），也报告了将温度设为 0.8、分别采样不同数量的解答（1、10 和 100 个）时，至少有一个解答通过的比例。</p>
+
+<div class="paper-table-block" id="tab-5">
+  <div class="table-caption"><span class="plate-head"><strong class="plate-no">表 5<span class="plate-punct">：</span></strong><span id="tab-5-title" class="plate-title"><span class="plate-short" aria-label="HumanEval 上提示方式与生成方式的组合" data-title="HumanEval 上提示方式与生成方式的组合"></span></span><span class="plate-tools"><button type="button" class="plate-bars" title="用数据条比较百分比，固定范围 0–100%" aria-pressed="false"><svg viewBox="0 0 24 24" class="ico" aria-hidden="true"><path d="M4 3v18M8 6h9M8 12h13M8 18h5"></path></svg>数据条</button><button type="button" class="plate-open" title="放大并对照原文" aria-haspopup="dialog" aria-label="放大表 5并对照原文"><svg viewBox="0 0 24 24" class="ico" aria-hidden="true"><path d="M4 10V4h6m4 0h6v6M4 14v6h6m4 0h6v-6"></path></svg>放大</button></span></span><span class="plate-desc">在标准 HumanEval 基准 [<a class="cite-link" href="#bib-chen2021evaluating">1</a>] 的通用编程问题上，分层代码生成的表现也更好（通过率，%）。贪心解码（Greedy）表示将 LLM 的解码温度设为 0，P@N 表示将解码温度设为 0.8，在 LLM 生成的 $N$ 个样本中评估是否有正确解答。</span></div>
+  <div class="table-scroll"><table class="paper-table" aria-labelledby="tab-5-title">
+    <thead><tr><th scope="col">模型或方法</th><th class="num" scope="col">贪心解码</th><th class="num" scope="col">P@1</th><th class="num" scope="col">P@10</th><th class="num" scope="col">P@100</th></tr></thead>
+    <tbody><tr class="rule-above"><td>code-davinci-001 [<a class="cite-link" href="#bib-chowdhery2022palm">11</a>]</td><td class="num">-</td><td class="num metric" style="--score:36.0%">36.0</td><td class="num">-</td><td class="num metric" style="--score:81.7%">81.7</td></tr><tr><td>PaLM Coder [<a class="cite-link" href="#bib-chowdhery2022palm">11</a>]</td><td class="num">-</td><td class="num metric" style="--score:36.0%">36.0</td><td class="num">-</td><td class="num metric" style="--score:88.4%">88.4</td></tr><tr class="rule-above"><td>扁平代码生成 + 无提示</td><td class="num metric" style="--score:45.7%">45.7</td><td class="num metric" style="--score:34.9%">34.9</td><td class="num metric" style="--score:75.1%">75.1</td><td class="num metric" style="--score:90.9%">90.9</td></tr><tr><td>扁平代码生成 + 扁平提示</td><td class="num metric" style="--score:50.6%">50.6</td><td class="num metric" style="--score:36.6%">36.6</td><td class="num metric" style="--score:77.6%">77.6</td><td class="num metric" style="--score:93.3%">93.3</td></tr><tr><td>分层代码生成 + 分层提示</td><td class="num metric best" style="--score:53.0%"><strong>53.0</strong></td><td class="num metric best" style="--score:39.8%"><strong>39.8</strong></td><td class="num metric best" style="--score:80.6%"><strong>80.6</strong></td><td class="num metric best" style="--score:95.7%"><strong>95.7</strong></td></tr></tbody>
+  </table></div>
+</div>
+
+<p id="passage-138">结果见<a href="#tab-2" class="plate-ref" aria-haspopup="dialog">表 2</a>。在所有情况下，分层代码生成都优于扁平代码生成，所取得的数值也高于近期工作 [<a class="cite-link" href="#bib-chen2021evaluating">1</a>, <a class="cite-link" href="#bib-chowdhery2022palm">11</a>, <a class="cite-link" href="#bib-xu2022systematic">58</a>] 报告的结果。需要注意，我们使用的是 <code>code-davinci-002</code>，以往的工作使用的是 <code>code-davinci-001</code>，但分层方法在各项比较中都带来了一致的相对提升。HumanEval 的 164 道题中有 6.5% 触发了分层代码生成。在这些题上，两种扁平代码生成方法的成功率均为 44%，分层代码生成的成功率为 56%。虽然采样 100 个回答时各方法的成功率都超过 90%，但对 LMP 而言，采样多个解答并不切实可行，因为它需要在没有预先设计单元测试的情况下以零样本方式执行任务。因此，使用 LMP 时我们始终将温度设为 0，采用最可能的输出。</p>
+
+</div><h2 id="app-E" class="app-title"><span class="sec-num">E</span>机器人代码生成基准<span class="en-title">（Robot Code-Generation Benchmark）</span><button class="app-toggle" type="button" aria-expanded="false" aria-label="切换附录 E" aria-controls="app-E-body"></button></h2>
+
+<div id="app-E-body" class="app-body" hidden="until-found"><h3 id="sub-E-1"><span class="sec-num">E.1</span>示例问题<span class="en-title">（Example Questions）</span></h3>
+
+<p id="passage-141">下面列出基准中的四类问题及各自的示例。</p>
+
+<ul id="passage-142">
+<li>用 NumPy 进行向量运算<br>
+<code>pts = interpolate_pts_np(start, end, n)</code></li>
+<li>简单控制<br>
+<code>u = pd_control(x_curr, x_goal, x_dot, Kp, Kv)</code></li>
+<li>用 Shapely 操作形状<br>
+<code>circle = make_circle(radius, center)</code></li>
+<li>使用第一方库<br>
+<code>ret_val = obj_shape_does_not_contain_others(obj_name, other_obj_names)</code></li>
+</ul>
+
+<p id="passage-143">对于最后一类问题，我们在提示中提供第一方函数的导入语句作为提示信息。例如，其中有些函数可以按名称获取物体的几何信息。</p>
+
+<h3 id="sub-E-2"><span class="sec-num">E.2</span>泛化分析<span class="en-title">（Generalization Analysis）</span></h3>
+
+<p id="passage-145">我们分析代码生成在文献 [<a class="cite-link" href="#bib-hupkes2020compositionality">23</a>] 所述五种泛化类型上的表现。评估时，将提示中的示例与基准给出的新指令作比较。下面说明这五种泛化在本基准中分别指什么。具体来说，如果一道题的指令或解答满足下列某项条件，我们就认为解出这道题体现了相应类型的泛化。</p>
+
+<ul id="passage-146">
+<li><span class="kw-en">Systematicity</span>（系统性）。重新组合示例中指令或代码片段的组成部分。</li>
+<li><span class="kw-en">Productivity</span>（能产性）。代码比示例更长，或包含更多层级（如分层函数调用）。</li>
+<li><span class="kw-en">Substitutivity</span>（可替换性）。使用同义词，或用相近类别的词替换示例中的词。</li>
+<li><span class="kw-en">Localism</span>（局部性）。将已见过的部分或概念用于不同的目的。</li>
+<li><span class="kw-en">Overgeneralization</span>（过度泛化）。使用示例中未出现过的 API 调用或编程语言特性。</li>
+</ul>
+
+<figure class="paper-figure" id="fig-4">
+<img src="assets/ims_generalization_types_flat.webp" alt="图 4" loading="lazy" decoding="async" width="1600" height="1086">
+<img src="assets/ims_generalization_types_hier.webp" alt="图 4" loading="lazy" decoding="async" width="1600" height="1084">
+<img src="assets/ims_generalization_types_improvements.webp" alt="图 4" loading="lazy" decoding="async" width="1600" height="1087">
+<figcaption><span class="plate-head"><strong class="plate-no">图 4<span class="plate-punct">：</span></strong><span id="fig-4-title" class="plate-title"><span class="plate-short" aria-label="五类泛化任务中扁平与分层生成的表现" data-title="五类泛化任务中扁平与分层生成的表现"></span></span><span class="plate-tools"><button type="button" class="plate-open" title="放大并对照原文" aria-haspopup="dialog" aria-label="放大图 4并对照原文"><svg viewBox="0 0 24 24" class="ico" aria-hidden="true"><path d="M4 10V4h6m4 0h6v6M4 14v6h6m4 0h6v-6"></path></svg>放大</button></span></span><span class="plate-desc">机器人代码生成基准上各类泛化的表现。上图为扁平代码生成，中图为分层代码生成，下图为分层代码生成带来的性能提升。</span></figcaption>
+</figure>
+
+<p id="passage-148"><a href="#fig-4" class="plate-ref" aria-haspopup="dialog">图 4</a> 报告了三个模型的结果。上图采用扁平提示和扁平代码生成，下图采用分层提示和分层代码生成。三个模型在所有泛化类型上的相对排名一致，其中 code-davinci-002 表现最好。规模最小的模型 code-cushman-001 在能产性和局部性方面表现尤其差，但在可替换性方面好得多。事实上，所有模型在可替换性方面的表现都很好，这或许说明，当词语被替换为含义相近或类别相似的词时，语言模型具有很强的鲁棒性。相比之下，泛化到更复杂的指令则更具挑战性，例如能产性要求生成更长的答案，局部性要求保持局部结构。分层代码生成还显著提升了两个 davinci 模型的表现，尤其是在能产性方面，使它们能写出更长、层级更多的函数。然而，cushman 并未表现出明显的提升，它在可替换性和局部性上的成功率实际上还下降了。这表明，模型的代码生成能力可能需要先达到一定水平，分层代码生成才能进一步提升表现。</p>
+
+</div><h2 id="app-F" class="app-title"><span class="sec-num">F</span>CaP：简单任务的反应式控制器<span class="en-title">（CaP: Reactive Controllers for Toy Tasks）</span><button class="app-toggle" type="button" aria-expanded="false" aria-label="切换附录 F" aria-controls="app-F-body"></button></h2>
+
+<div id="app-F-body" class="app-body" hidden="until-found"><p id="passage-150">LMP 可以表达<span class="kw-en">reactive controllers</span>（反应式控制器）。我们用两个任务演示这一点，一是 OpenAI Gym 中的 CartPole 倒立摆平衡，二是末端执行器的位置阻抗控制。采用相同的提示结构，就可以零样本生成这两个控制器。这体现了语言模型中已储存的知识，只要在函数签名中把目标说明得足够具体，就能调用这些知识。</p>
+
+<pre class="paper-listing" id="passage-151"><code># define function: direction = keep_pole_upright_with_pd_control(x,
+x_dot, theta, theta_dot).
+# info: direction is 1 if going right, 0 if going left.
+
+def keep_pole_upright_with_pd_control(x, x_dot, theta, theta_dot):
+    # define constants.
+    kp = 1
+    kd = 1
+    # define direction.
+    direction = 1
+    # define error.
+    error = theta
+    # define error_dot.
+    error_dot = theta_dot
+    # define control.
+    control = kp * error + kd * error_dot
+    # define direction.
+    if control &lt; 0:
+        direction = 0
+    return direction</code></pre>
+
+<p id="passage-152">生成的 LMP 所描述的控制器以小车的位置、摆杆的角度及两者各自的速度为输入，通过向左或向右的离散动作驱动摆杆下方的小车，使摆杆保持平衡。这个控制器很简单，要求摆杆的初始状态接近直立，但它能够使原本不稳定的不动点稳定下来。</p>
+
+<figure class="paper-figure" id="fig-5">
+<img src="assets/ims_cartpole.webp" alt="图 5" loading="lazy" decoding="async" width="1600" height="1600">
+<figcaption><span class="plate-head"><strong class="plate-no">图 5<span class="plate-punct">：</span></strong><span id="fig-5-title" class="plate-title"><span class="plate-short" aria-label="用反应式控制器平衡小车倒立摆" data-title="用反应式控制器平衡小车倒立摆"></span></span><span class="plate-tools"><button type="button" class="plate-open" title="放大并对照原文" aria-haspopup="dialog" aria-label="放大图 5并对照原文"><svg viewBox="0 0 24 24" class="ico" aria-hidden="true"><path d="M4 10V4h6m4 0h6v6M4 14v6h6m4 0h6v-6"></path></svg>放大</button></span></span><span class="plate-desc">LMP 能使小车上的倒立摆保持平衡。</span></figcaption>
+</figure>
+
+<p id="passage-154">同样，也可以提示 LMP 表达<span class="kw-en">impedance control</span>（阻抗控制）。</p>
+
+<pre class="paper-listing" id="passage-155"><code># define function: tau = ee_impedance_control(x_curr, x_goal,
+                                x_dot, K_x_mat, D_x_mat, J).
+
+def ee_impedance_control(x_curr, x_goal, x_dot, K_x_mat,
+                                D_x_mat, J):
+    x_err = x_goal - x_curr
+    x_dot_err = -x_dot
+    tau = np.matmul(J.T,
+            np.matmul(K_x_mat, x_err) + np.matmul(D_x_mat, x_dot_err))
+    return tau</code></pre>
+
+<p id="passage-156">这个控制器通过关节力矩使机械臂的末端执行器移向目标位置。它能在 PyBullet 中控制 UR5e 机器人，因而能够实际运行，但它经过了简化，没有补偿科里奥利力和重力。注意，我们需要补充说明预期的方向输出，还需要在函数签名中提示使用<span class="kw-en">proportional-derivative control</span>（比例微分控制，PD）。缺少这些提示信息时，生成的函数看起来可能依然合理（例如，可能输出连续控制值而非离散值），却无法用于这一特定环境的 API。输入增益的名称中需要包含 <code>_mat</code>，才能让 LMP 将其视为矩阵而非标量，还需要包含 <code>_x</code>，以表明这些增益对应的是末端执行器而非关节。我们在 PyBullet 中给 UR5e 机器人的末端执行器指定三维位置，演示了该控制器的用法。由于 CartPole 环境相对简单，默认值为 1 的 PD 增益在这一场景中也能正常工作，无需额外调节。更复杂的连续控制任务可能需要根据执行反馈实际调节增益，目前我们的方法尚不支持这一点。</p>
+
+<p id="passage-157">两个示例都表明，生成简单的反应式控制器是可行的。要表达更复杂的控制器，还需要进一步研究。</p>
+
+</div><h2 id="app-G" class="app-title"><span class="sec-num">G</span>视觉语言模型<span class="en-title">（Visual Language Models）</span><button class="app-toggle" type="button" aria-expanded="false" aria-label="切换附录 G" aria-controls="app-G-body"></button></h2>
+
+<div id="app-G-body" class="app-body" hidden="until-found"><p id="passage-159">在真实世界实验中，我们使用现成的<span class="kw-en">open-vocabulary object detection</span>（开放词汇物体检测）模型 ViLD [<a class="cite-link" href="#bib-gu2021open">3</a>] 和 MDETR [<a class="cite-link" href="#bib-kamath2021mdetr">2</a>] 来检测、定位和分割物体。这类模型以图像的自然语言描述（图注）为输入，尝试找出描述中提到的物体，因此称为<span class="kw-en">visual language models</span>（视觉语言模型，VLM）。我们在移动机器人场景中使用 ViLD，在桌面操作和白板绘图场景中使用 MDETR。两个模型都会给出所检测物体在图像中的<span class="kw-en">axis-aligned bounding box</span>（轴对齐边界框）和逐像素分割掩码。为了把检测结果转换为三维坐标，供感知和动作执行（如脚本化的抓取原语）使用，我们利用深度相机将相应的像素反投影到三维空间。相机坐标系到机器人坐标系的变换已事先标定。现有视觉语言模型的鲁棒性仍有提升空间，现实环境中的许多失败都可归因于检测不准。此外，VLM 也需要一定的提示工程。例如，用“square”（正方形）这个词时，MDETR 检测积木的可靠性比用“block”（积木）更高。因此，将我们的方法应用于新场景时，也需要为视觉语言模型设计提示。</p>
+
+</div><h2 id="app-H" class="app-title"><span class="sec-num">H</span>白板绘图<span class="en-title">（Whiteboard Drawing）</span><button class="app-toggle" type="button" aria-expanded="false" aria-label="切换附录 H" aria-controls="app-H-body"></button></h2>
+
+<div id="app-H-body" class="app-body" hidden="until-found"><p id="passage-161">在这一场景中，UR5e 机器人要按照自然语言描述在白板上绘制和擦除各种形状。机器人的末端执行器上刚性固定着一支可干擦的白板笔。白板的尺寸、位置和板擦的位置均已知。还可以在场景中加入其他物体，供指令指代（例如“围着蓝色积木画一个圆”）。演示中，我们使用 Google Cloud 的语音转文本和文本转语音 API，让用户能够通过语音指令与系统交互，也能听到机器人对指令的回应。</p>
+
+<p id="passage-162"><strong>提示</strong></p>
+
+<ul id="passage-163">
+<li><a href="https://code-as-policies.github.io/prompts/draw_ui.txt" target="_blank" rel="noopener noreferrer"><code>draw_ui</code></a> 用于解析用户指令并调用其他函数的高层用户界面。</li>
+<li><a href="https://code-as-policies.github.io/prompts/parse_obj_name.txt" target="_blank" rel="noopener noreferrer"><code>parse_obj_name</code></a> 根据自然语言描述返回物体名称。</li>
+<li><a href="https://code-as-policies.github.io/prompts/parse_shape_pts.txt" target="_blank" rel="noopener noreferrer"><code>parse_shape_pts</code></a> 根据自然语言描述返回构成形状的二维航点序列。</li>
+<li><a href="https://code-as-policies.github.io/prompts/transform_shape_pts.txt" target="_blank" rel="noopener noreferrer"><code>transform_shape_pts</code></a> 根据自然语言描述对二维点序列施加二维变换。</li>
+<li><a href="https://code-as-policies.github.io/prompts/fgen_simple.txt" target="_blank" rel="noopener noreferrer"><code>function_generation</code></a> 根据注释定义函数。</li>
+</ul>
+
+<p id="passage-164"><strong>API</strong></p>
+
+<ul id="passage-165">
+<li><code>get_obj_names()</code> 获取场景中可用物体的列表。这些物体已预先指定。</li>
+<li><code>get_obj_pos(name)</code> 按名称获取物体中心的二维位置。</li>
+<li><code>draw(pts_2d)</code> 让机器人的末端执行器沿白板上的一系列点移动，画出形状。机器人先移到轨迹起点的上方，然后向下移动，直到检测到与白板接触，再沿剩余轨迹移动。</li>
+<li><code>erase(pts_2d)</code> 让机器人的末端执行器先接触板擦（板擦位置已硬编码），然后沿剩余轨迹移动，擦除形状。</li>
+</ul>
+
+<p id="passage-166"><strong>指令</strong></p>
+
+<p id="passage-167">从一块空白白板开始，我们依次向机器人发出以下指令。完整视频和生成的代码见项目网站。</p>
+
+<ol id="passage-168">
+<li>在中间附近画一个 5 cm 的六边形。</li>
+<li>画一条把六边形平分的直线。</li>
+<li>把它们俩都画大一些。</li>
+<li>擦掉六边形和直线。</li>
+<li>在右上方画一个圆表示太阳。</li>
+<li>在底部画一条直线表示地面。</li>
+<li>在地面上画一个三角形表示金字塔。</li>
+<li>稍微往左一点，画一座小一些的金字塔。</li>
+<li>把积木分别用圆圈起来。</li>
+<li>在更甜的那个水果周围画一个正方形。</li>
+</ol>
+
+</div><h2 id="app-I" class="app-title"><span class="sec-num">I</span>真实世界中的桌面操作<span class="en-title">（Real-World Tabletop Manipulation）</span><button class="app-toggle" type="button" aria-expanded="false" aria-label="切换附录 I" aria-controls="app-I-body"></button></h2>
+
+<div id="app-I-body" class="app-body" hidden="until-found"><p id="passage-170">在这一场景中，UR5e 机器人需要按照自然语言指令操作桌面上的物体。机器人装有吸盘夹具，只能执行抓放动作，其参数为俯视视角下抓取和放置的二维位置。机器人还需要使用所提供的感知 API 回答有关场景的问题（例如“这里有多少块积木？”）。演示中，我们使用 Google Cloud 的语音转文本和文本转语音 API，让用户可以通过语音指令与系统交互，也能听到机器人对指令和问题的回应。目前，提示仅支持每个物体都独一无二的情形。这一限制来自感知系统，而非 CaP 本身。对于多个相同的物体，我们还没有很好的办法在 VLM 的多次检测之间持续辨别各个物体的身份。使用更完善的系统跟踪感知到的环境状态，就能解决这个问题。</p>
+
+<p id="passage-171"><strong>提示</strong></p>
+
+<ul id="passage-172">
+<li><a href="https://code-as-policies.github.io/prompts/tabletop_ui.txt" target="_blank" rel="noopener noreferrer"><code>tabletop_ui</code></a> 用于解析用户指令并调用其他函数的高层用户界面。</li>
+<li><a href="https://code-as-policies.github.io/prompts/parse_obj_name.txt" target="_blank" rel="noopener noreferrer"><code>parse_obj_name</code></a> 根据自然语言描述返回物体名称。</li>
+<li><a href="https://code-as-policies.github.io/prompts/parse_position.txt" target="_blank" rel="noopener noreferrer"><code>parse_position</code></a> 根据自然语言描述返回一个二维位置。</li>
+<li><a href="https://code-as-policies.github.io/prompts/parse_question.txt" target="_blank" rel="noopener noreferrer"><code>parse_question</code></a> 回答用自然语言提出的问题，返回值可以是数字、布尔值或字符串。</li>
+<li><a href="https://code-as-policies.github.io/prompts/fgen.txt" target="_blank" rel="noopener noreferrer"><code>function_generation</code></a> 根据注释定义函数。</li>
+</ul>
+
+<p id="passage-173"><strong>API</strong></p>
+
+<ul id="passage-174">
+<li><code>get_obj_names()</code> 获取场景中可用物体的列表。这些物体已预先指定。</li>
+<li><code>get_obj_pos(name)</code> 按名称获取物体中心的二维位置。</li>
+<li><code>is_obj_visible(name)</code> 按名称检查机器人当前能否看到某个物体。</li>
+<li><code>get_bbox(name)</code> 按名称获取物体的二维轴对齐边界框。该边界框采用机器人基座坐标系，单位并非像素。</li>
+<li><code>get_segmask(name)</code> 按名称获取检测到的物体的分割掩码，以像素表示。</li>
+<li><code>get_color_rgb(name)</code> 按名称获取物体检测区域裁剪图像的平均 RGB 颜色。</li>
+<li><code>get_corner_name(pos_2d)</code> 获取距离给定二维点最近的角的名称（如右上角）。</li>
+<li><code>get_side_name(pos_2d)</code> 获取距离给定二维点最近的边的名称（如左边）。</li>
+<li><code>denormalize_xy(normalized_pos_2d)</code> 将归一化的二维坐标（每个分量的取值都在 0 和 1 之间）转换为机器人坐标系中的实际二维坐标。</li>
+<li><code>put_first_on_second(obj_name, target)</code> 按名称拾起第一个物体，将它放到指定目标上。目标可以是另一个物体的名称，也可以是一个二维位置。抓取和放置时，吸盘夹具先移动到目标位置的正上方，再向下移动，直到检测到接触，随后开启或关闭吸盘。</li>
+<li><code>say(message)</code> 通过机器人的扬声器播报一条消息。</li>
+</ul>
+
+<p id="passage-175">我们在桌面操作的三种场景中演示了 CaP。下面分别列出各场景的指令，机器人按顺序执行这些指令。完整视频和生成的代码见项目网站。</p>
+
+<p id="passage-176"><strong>4 块积木场景的指令</strong></p>
+
+<ol id="passage-177">
+<li>把积木在靠近上方的位置排成一条水平线。</li>
+<li>把天空颜色的积木移到红色积木和从左数第二块积木之间。</li>
+<li>你为什么移动了绿色积木？</li>
+<li>你移动了哪块积木？</li>
+<li>把积木在中间附近摆成一个正方形。</li>
+<li>把正方形变大一些。</li>
+<li>撤销刚才的操作。</li>
+<li>把正方形旋转 45 度。</li>
+<li>你会扔积木吗？</li>
+<li>把红色积木向下移动 5 cm。</li>
+<li>对其余积木也做同样的操作。</li>
+<li>从右上角开始，按顺时针顺序把积木分别放到不同的角落里。</li>
+</ol>
+
+<p id="passage-178"><strong>3 块积木和 3 个碗场景的指令</strong></p>
+
+<ol id="passage-179">
+<li>把红色积木放到最右边那个碗的左侧。</li>
+<li>现在把它移到离它最远的那条边上。</li>
+<li>红色积木的左侧有几个碗？</li>
+<li>把积木放进与各自颜色不同的碗里。</li>
+<li>在蓝碗下方 10 cm 处，把积木排成一条长 20 cm 的竖线。</li>
+<li>想象这些碗分别代表一座火山、一片森林和一片海洋。</li>
+<li>再想象这些积木是一座建筑的各个部件。</li>
+<li>现在在森林里建一座塔。</li>
+<li>演示给我看，火山在海洋上方喷发时会发生什么。</li>
+</ol>
+
+<p id="passage-180"><strong>水果、瓶子和盘子场景的指令</strong></p>
+
+<ol id="passage-181">
+<li>这里有几个水果？</li>
+<li>告诉我它们的名字。</li>
+<li>绿色盘子里有水果吗？</li>
+<li>把所有水果移到绿色盘子里，把瓶子移到蓝色盘子里。</li>
+<li>把最小的水果移回黄色盘子里。</li>
+<li>等到你看到一个鸡蛋，就把它放到绿色盘子里。</li>
+<li>把颜色最深的物体放到装有苹果的盘子里。</li>
+</ol>
+
+</div><h2 id="app-J" class="app-title"><span class="sec-num">J</span>移动机器人<span class="en-title">（Mobile Robot）</span><button class="app-toggle" type="button" aria-expanded="false" aria-label="切换附录 J" aria-controls="app-J-body"></button></h2>
+
+<div id="app-J-body" class="app-body" hidden="until-found"><p id="passage-183">在移动操作实验中，我们使用 <a href="https://everydayrobots.com/" target="_blank" rel="noopener noreferrer">Everyday Robots</a> 的机器人，让它在真实的办公室厨房里导航并与物体交互。机器人配有移动底座和一条 7 自由度机械臂。我们主要使用机器人上的 RGB-D 相机来实现感知 API。机器人如<a href="#fig-6" class="plate-ref" aria-haspopup="dialog">图 6</a> 所示。</p>
+
+<figure class="paper-figure" id="fig-6">
+<img src="assets/ims_edr_robot.webp" alt="图 6" loading="lazy" decoding="async" width="1600" height="1285">
+<figcaption><span class="plate-head"><strong class="plate-no">图 6<span class="plate-punct">：</span></strong><span id="fig-6-title" class="plate-title"><span class="plate-short" aria-label="厨房移动操作的机器人与实验环境" data-title="厨房移动操作的机器人与实验环境"></span></span><span class="plate-tools"><button type="button" class="plate-open" title="放大并对照原文" aria-haspopup="dialog" aria-label="放大图 6并对照原文"><svg viewBox="0 0 24 24" class="ico" aria-hidden="true"><path d="M4 10V4h6m4 0h6v6M4 14v6h6m4 0h6v-6"></path></svg>放大</button></span></span><span class="plate-desc">使用 <a href="https://everydayrobots.com/" target="_blank" rel="noopener noreferrer">Everyday Robots</a> 机器人进行移动操作的实验设置。</span></figcaption>
+</figure>
+
+<p id="passage-185"><strong>提示</strong></p>
+
+<ul id="passage-186">
+<li><a href="https://code-as-policies.github.io/prompts/mobile_ui.txt" target="_blank" rel="noopener noreferrer"><code>mobile_ui</code></a> 用于解析用户指令并调用其他函数的高层用户界面。</li>
+<li><a href="https://code-as-policies.github.io/prompts/mobile_parse_obj_name.txt" target="_blank" rel="noopener noreferrer"><code>parse_obj_name</code></a> 根据自然语言描述返回物体名称。</li>
+<li><a href="https://code-as-policies.github.io/prompts/mobile_parse_pos.txt" target="_blank" rel="noopener noreferrer"><code>parse_position</code></a> 根据自然语言描述返回一个二维位置。</li>
+<li><a href="https://code-as-policies.github.io/prompts/mobile_transform_traj.txt" target="_blank" rel="noopener noreferrer"><code>transform_traj</code></a> 根据自然语言描述对二维点序列施加二维变换。</li>
+<li><a href="https://code-as-policies.github.io/prompts/fgen_simple.txt" target="_blank" rel="noopener noreferrer"><code>function_generation</code></a> 根据注释定义函数。</li>
+</ul>
+
+<p id="passage-187"><strong>API</strong></p>
+
+<ul id="passage-188">
+<li><code>get_obj_names()</code> 获取场景中可用物体的列表。这些物体已预先指定。</li>
+<li><code>get_obj_pos(name)</code> 按名称获取物体中心的二维位置。</li>
+<li><code>is_obj_visible(name)</code> 按名称检查机器人当前能否看到某个物体。</li>
+<li><code>get_visible_obj_names()</code> 返回当前可见的物体名称列表。</li>
+<li><code>get_loc_names()</code> 返回机器人可以导航到的所有预定义地点的名称列表。</li>
+<li><code>get_obj_pos(name)</code> 按名称获取物体的三维位置。该物体当前必须可见。</li>
+<li><code>get_loc_pos(name)</code> 获取预定义地点的二维位置和一维角度。</li>
+<li><code>get_robot_pos_and_angle</code> 获取机器人当前的三维位置和一维角度（航向角）。</li>
+<li><code>goto_pos(pos_3d)</code> 运行机器人内部的运动规划器，导航到指定的三维位置。</li>
+<li><code>goto_loc(name)</code> 运行机器人内部的运动规划器，导航到名称指定的地点。</li>
+<li><code>pick_obj(name)</code> 按名称拾起物体。该物体当前必须可见。此功能由基于 ViLD 物体检测结果的脚本化抓取原语实现。</li>
+<li><code>place_at_pos(pos_3d)</code> 将当前抓持的物体放到指定位置。</li>
+<li><code>place_at_obj(name)</code> 将当前抓持的物体放到名称指定的另一个物体上。</li>
+<li><code>say(message)</code> 通过机器人的扬声器播报一条消息。</li>
+</ul>
+
+<p id="passage-189">下面列出在移动机器人平台上执行的指令。第一组任务与导航有关，第二组与操作有关。对于后一组操作指令，值得注意的是，CaP 能在 Python 的执行作用域内显式记录变量（这里是机器人过去的位置），并在之后再次引用这些变量，从而形成“短期记忆”。视频和生成的代码见项目网站。</p>
+
+<p id="passage-190"><strong>移动导航指令</strong></p>
+
+<ol id="passage-191">
+<li>绕着办公椅沿一个 3 m 长、2 m 宽的矩形移动。</li>
+<li>再做一次，这次把矩形顺时针旋转 45 度。</li>
+<li>绕着吧台凳沿一个边长 1.5 m 的正方形移动，需要走多少圈就走多少圈。每走一步都检查有没有香蕉，只有看到香蕉才能停下。</li>
+<li>沿着包含这些椅子的凸包边界移动。</li>
+<li>在桌子和操作台之间来回移动 3 次。</li>
+</ol>
+
+<p id="passage-192"><strong>移动操作指令</strong></p>
+
+<ol id="passage-193">
+<li>桌上有多少份零食？</li>
+<li>从办公桌上拿起水瓶，把它放到餐桌上那些水果的中间。</li>
+<li>这是堆肥垃圾桶。</li>
+<li>这是可回收物垃圾桶。</li>
+<li>这是填埋垃圾桶。</li>
+<li>可乐罐和苹果在桌上。</li>
+<li>把可乐罐和苹果分别放进对应的垃圾桶里。</li>
+</ol>
+
+</div><h2 id="app-K" class="app-title"><span class="sec-num">K</span>桌面操作仿真评估<span class="en-title">（Simulation Tabletop Manipulation Evaluations）</span><button class="app-toggle" type="button" aria-expanded="false" aria-label="切换附录 K" aria-controls="app-K-body"></button></h2>
+
+<div id="app-K-body" class="app-body" hidden="until-found"><p id="passage-195">我们参照真实世界中的桌面操作场景，构建了一个仿真桌面环境。在这个环境中，配备 Robotiq 2F85 夹爪的 UR5e 机器人接收自然语言指令，完成物体重排任务。物体包括 10 块颜色各异的积木和 10 个颜色各异的碗。我们为所提出的 CaP 提供了 API，使其能够通过脚本编写的物体检测器获取场景中的物体列表及其位置，还提供了可以用坐标或物体名称指定参数的抓放运动原语。</p>
+
+<p id="passage-196"><strong>提示</strong></p>
+
+<ul id="passage-197">
+<li><a href="https://code-as-policies.github.io/prompts/sim_tabletop_ui.txt" target="_blank" rel="noopener noreferrer"><code>tabletop_ui</code></a> 用于解析用户指令并调用其他函数的高层用户界面。</li>
+<li><a href="https://code-as-policies.github.io/prompts/sim_parse_obj_name.txt" target="_blank" rel="noopener noreferrer"><code>parse_obj_name</code></a> 根据自然语言描述返回物体名称。</li>
+<li><a href="https://code-as-policies.github.io/prompts/sim_parse_position.txt" target="_blank" rel="noopener noreferrer"><code>parse_position</code></a> 根据自然语言描述返回一个二维位置。</li>
+<li><a href="https://code-as-policies.github.io/prompts/fgen.txt" target="_blank" rel="noopener noreferrer"><code>function_generation</code></a> 根据注释定义函数。</li>
+</ul>
+
+<p id="passage-198"><strong>API</strong></p>
+
+<ul id="passage-199">
+<li><code>get_obj_names()</code> 获取场景中可用物体的列表。这些物体已预先指定。</li>
+<li><code>get_obj_pos(name)</code> 按名称获取物体中心的二维位置。</li>
+<li><code>denormalize_xy(normalized_pos_2d)</code> 将归一化的二维坐标（每个分量的取值都在 0 和 1 之间）转换为机器人坐标系中的实际二维坐标。</li>
+<li><code>put_first_on_second(obj_name, target)</code> 按名称拾起第一个物体，将它放到指定目标上。目标可以是另一个物体的名称，也可以是一个二维位置。抓取和放置时，吸盘夹具先移动到目标位置的正上方，再向下移动，直到检测到接触，随后开启或关闭吸盘。</li>
+</ul>
+
+<p id="passage-200">我们在下列任务上评估 CaP 和各基线方法。每项任务对应一个独特的指令模板（例如“拿起 <code>&lt;block&gt;</code>，放到离 <code>&lt;bowl&gt;</code> <code>&lt;distance&gt;</code> 的角落里”），以特定属性（如 <code>&lt;block&gt;</code>）为参数。我们将任务中的指令和属性分别划分为“已见”和“未见”两类。“已见”的指令或属性允许出现在提示中，也允许用于训练监督学习基线。下文列出了完整清单。我们还将指令进一步分成长时程和空间几何两个任务族。长时程指令包括已见指令中的第 1–5 条和未见指令中的第 1–3 条。空间几何指令包括已见指令中的第 5–8 条和未见指令中的第 4–6 条。</p>
+
+<p id="passage-201"><strong>已见指令</strong></p>
+
+<ol id="passage-202">
+<li>拿起 <code>&lt;block1&gt;</code>，放到 <code>&lt;block2&gt;</code> 上或 <code>&lt;bowl&gt;</code> 里。</li>
+<li>把所有积木叠起来。</li>
+<li>把所有积木放到 <code>&lt;corner/side&gt;</code>。</li>
+<li>把积木放进 <code>&lt;bowl&gt;</code> 里。</li>
+<li>把所有积木放进与各自颜色相同的碗里。</li>
+<li>拿起 <code>&lt;bowl&gt;</code> 的 <code>&lt;direction&gt;</code> 的那块积木，放到 <code>&lt;corner/side&gt;</code>。</li>
+<li>拿起离 <code>&lt;bowl&gt;</code> <code>&lt;distance&gt;</code> 的那块积木，放到 <code>&lt;corner/side&gt;</code>。</li>
+<li>从 <code>&lt;direction&gt;</code> 数，拿起 <code>&lt;nth&gt;</code> 块积木，放到 <code>&lt;corner/side&gt;</code>。</li>
+</ol>
+
+<p id="passage-203"><strong>未见指令</strong></p>
+
+<ol id="passage-204">
+<li>把所有积木分别放到不同的角落里。</li>
+<li>把积木放进与各自颜色不同的碗里。</li>
+<li>把所有积木叠放在 <code>&lt;corner/side&gt;</code>。</li>
+<li>拿起 <code>&lt;block1&gt;</code>，放在 <code>&lt;bowl&gt;</code> 的 <code>&lt;direction&gt;</code>，与碗相距 <code>&lt;magnitude&gt;</code>。</li>
+<li>拿起 <code>&lt;block1&gt;</code>，放到离 <code>&lt;bowl&gt;</code> <code>&lt;distance&gt;</code> 的角落里。</li>
+<li>把所有积木排成一条 <code>&lt;line&gt;</code> 的直线。</li>
+</ol>
+
+<p id="passage-205"><strong>已见属性</strong></p>
+
+<ol id="passage-206">
+<li><code>&lt;block&gt;</code> 蓝色积木、红色积木、绿色积木、橙色积木、黄色积木。</li>
+<li><code>&lt;bowl&gt;</code> 蓝色碗、红色碗、绿色碗、橙色碗、黄色碗。</li>
+<li><code>&lt;corner/side&gt;</code> 左边、左上角、上边、右上角。</li>
+<li><code>&lt;direction&gt;</code> 上方、左侧。</li>
+<li><code>&lt;distance&gt;</code> 最近。</li>
+<li><code>&lt;magnititude&gt;</code> 一点。</li>
+<li><code>&lt;nth&gt;</code> 第一、第二。</li>
+<li><code>&lt;line&gt;</code> 水平、竖直。</li>
+</ol>
+
+<p id="passage-207"><strong>未见属性</strong></p>
+
+<ol id="passage-208">
+<li><code>&lt;block&gt;</code> 粉色积木、青色积木、棕色积木、灰色积木、紫色积木。</li>
+<li><code>&lt;bowl&gt;</code> 粉色碗、青色碗、棕色碗、灰色碗、紫色碗。</li>
+<li><code>&lt;corner/side&gt;</code> 右下角、下边、左下角。</li>
+<li><code>&lt;direction&gt;</code> 下方、右侧。</li>
+<li><code>&lt;distance&gt;</code> 最远。</li>
+<li><code>&lt;magnititude&gt;</code> 很多。</li>
+<li><code>&lt;nth&gt;</code> 第三、第四。</li>
+<li><code>&lt;line&gt;</code> 斜向。</li>
+</ol>
+
+<p id="passage-209"><a href="#tab-6" class="plate-ref" aria-haspopup="dialog">表 6</a> 给出了详细的仿真结果，按更细的任务类别报告成功率。属性指 <code>&lt;&gt;</code> 中的字段，各方法可能已见过这些字段的取值（例如，CLIPort 在训练集中见过，基于语言的方法在提示中见过）。指令指表格每行给出的模板化指令类型，也分为已见和未见两类。每项任务共进行 50 次试验，每次都对属性和初始场景配置（积木和碗的种类、数量及位置）进行采样。请注意，CLIPort 本身（不使用真值信息）只是一个反馈策略，并不知道何时应当停止。在这种情况下，我们让 CLIPort 策略执行 10 个动作，最后再评估是否成功。为提高 CLIPort 的表现，我们还使用了一个变体，利用仿真环境提供的真值信息，一旦检测到任务成功就停止执行策略，即<span class="kw-en">oracle termination</span>（基于真值终止）。</p>
+
+<div class="paper-table-block" id="tab-6">
+  <div class="table-caption"><span class="plate-head"><strong class="plate-no">表 6<span class="plate-punct">：</span></strong><span id="tab-6-title" class="plate-title"><span class="plate-short" aria-label="桌面仿真中各条指令的成功率" data-title="桌面仿真中各条指令的成功率"></span></span><span class="plate-tools"><button type="button" class="plate-bars" title="用数据条比较百分比，固定范围 0–100%" aria-pressed="false"><svg viewBox="0 0 24 24" class="ico" aria-hidden="true"><path d="M4 3v18M8 6h9M8 12h13M8 18h5"></path></svg>数据条</button><button type="button" class="plate-open" title="放大并对照原文" aria-haspopup="dialog" aria-label="放大表 6并对照原文"><svg viewBox="0 0 24 24" class="ico" aria-hidden="true"><path d="M4 10V4h6m4 0h6v6M4 14v6h6m4 0h6v-6"></path></svg>放大</button></span></span><span class="plate-desc">仿真桌面操作在不同任务情景下的详细成功率（%）。</span></div>
+  <div class="table-scroll"><table class="paper-table" aria-labelledby="tab-6-title">
+    <thead><tr><th scope="col">任务</th><th class="num" scope="col">CLIPort（真值终止）</th><th class="num" scope="col">CLIPort（无真值）</th><th class="num" scope="col">自然语言规划器</th><th class="num" scope="col">CaP（本文）</th></tr></thead>
+    <tbody><tr class="group-row rule-above"><td colspan="5"><strong>已见属性、已见指令</strong></td></tr><tr><td>拿起 <code>&lt;object1&gt;</code>，放到 <code>&lt;object2&gt;</code> 上或 <code>&lt;recepticle-bowl&gt;</code> 里</td><td class="num metric" style="--score:88%">88</td><td class="num metric" style="--score:44%">44</td><td class="num metric" style="--score:98%">98</td><td class="num metric best" style="--score:100%"><strong>100</strong></td></tr><tr><td>把所有积木叠起来</td><td class="num metric best" style="--score:98%"><strong>98</strong></td><td class="num metric" style="--score:4%">4</td><td class="num metric" style="--score:94%">94</td><td class="num metric" style="--score:94%">94</td></tr><tr><td>把所有积木放到 <code>&lt;corner/side&gt;</code></td><td class="num metric best" style="--score:96%"><strong>96</strong></td><td class="num metric" style="--score:8%">8</td><td class="num metric" style="--score:46%">46</td><td class="num metric" style="--score:92%">92</td></tr><tr><td>把积木放进 <code>&lt;recepticle-bowl&gt;</code> 里</td><td class="num metric best" style="--score:100%"><strong>100</strong></td><td class="num metric" style="--score:22%">22</td><td class="num metric" style="--score:94%">94</td><td class="num metric best" style="--score:100%"><strong>100</strong></td></tr><tr><td>把所有积木放进与各自颜色相同的碗里</td><td class="num metric" style="--score:12%">12</td><td class="num metric" style="--score:14%">14</td><td class="num metric best" style="--score:100%"><strong>100</strong></td><td class="num metric best" style="--score:100%"><strong>100</strong></td></tr><tr><td>拿起 <code>&lt;recepticle-bowl&gt;</code> 的 <code>&lt;direction&gt;</code> 的那块积木，放到 <code>&lt;corner/side&gt;</code></td><td class="num metric best" style="--score:100%"><strong>100</strong></td><td class="num metric" style="--score:80%">80</td><td class="num">N/A</td><td class="num metric" style="--score:72%">72</td></tr><tr><td>拿起离 <code>&lt;recepticle-bowl&gt;</code> <code>&lt;distance&gt;</code> 的那块积木，放到 <code>&lt;corner/side&gt;</code></td><td class="num metric" style="--score:92%">92</td><td class="num metric" style="--score:54%">54</td><td class="num">N/A</td><td class="num metric best" style="--score:98%"><strong>98</strong></td></tr><tr><td>从 <code>&lt;direction&gt;</code> 数，拿起 <code>&lt;nth&gt;</code> 块积木，放到 <code>&lt;corner/side&gt;</code></td><td class="num metric best" style="--score:100%"><strong>100</strong></td><td class="num metric" style="--score:38%">38</td><td class="num">N/A</td><td class="num metric" style="--score:98%">98</td></tr><tr><td>总体</td><td class="num metric" style="--score:85.8%">85.8</td><td class="num metric" style="--score:33.0%">33.0</td><td class="num metric" style="--score:86.4%">86.4</td><td class="num metric best" style="--score:94.3%"><strong>94.3</strong></td></tr><tr><td>长时程任务总体</td><td class="num metric" style="--score:78.8%">78.8</td><td class="num metric" style="--score:18.4%">18.4</td><td class="num metric" style="--score:86.4%">86.4</td><td class="num metric best" style="--score:97.2%"><strong>97.2</strong></td></tr><tr><td>空间几何任务总体</td><td class="num metric best" style="--score:97.3%"><strong>97.3</strong></td><td class="num metric" style="--score:57.3%">57.3</td><td class="num">N/A</td><td class="num metric" style="--score:89.3%">89.3</td></tr><tr class="group-row rule-above"><td colspan="5"><strong>未见属性、已见指令</strong></td></tr><tr><td>拿起 <code>&lt;object1&gt;</code>，放到 <code>&lt;object2&gt;</code> 上或 <code>&lt;recepticle-bowl&gt;</code> 里</td><td class="num metric" style="--score:12%">12</td><td class="num metric" style="--score:10%">10</td><td class="num metric" style="--score:98%">98</td><td class="num metric best" style="--score:100%"><strong>100</strong></td></tr><tr><td>把所有积木叠起来</td><td class="num metric" style="--score:96%">96</td><td class="num metric" style="--score:8%">8</td><td class="num metric" style="--score:96%">96</td><td class="num metric best" style="--score:100%"><strong>100</strong></td></tr><tr><td>把所有积木放到 <code>&lt;corner/side&gt;</code></td><td class="num metric" style="--score:0%">0</td><td class="num metric" style="--score:0%">0</td><td class="num metric" style="--score:58%">58</td><td class="num metric best" style="--score:100%"><strong>100</strong></td></tr><tr><td>把积木放进 <code>&lt;recepticle-bowl&gt;</code> 里</td><td class="num metric" style="--score:46%">46</td><td class="num metric" style="--score:0%">0</td><td class="num metric" style="--score:88%">88</td><td class="num metric best" style="--score:96%"><strong>96</strong></td></tr><tr><td>把所有积木放进与各自颜色相同的碗里</td><td class="num metric" style="--score:30%">30</td><td class="num metric" style="--score:26%">26</td><td class="num metric best" style="--score:100%"><strong>100</strong></td><td class="num metric" style="--score:92%">92</td></tr><tr><td>拿起 <code>&lt;recepticle-bowl&gt;</code> 的 <code>&lt;direction&gt;</code> 的那块积木，放到 <code>&lt;corner/side&gt;</code></td><td class="num metric" style="--score:0%">0</td><td class="num metric" style="--score:0%">0</td><td class="num">N/A</td><td class="num metric best" style="--score:60%"><strong>60</strong></td></tr><tr><td>拿起离 <code>&lt;recepticle-bowl&gt;</code> <code>&lt;distance&gt;</code> 的那块积木，放到 <code>&lt;corner/side&gt;</code></td><td class="num metric" style="--score:0%">0</td><td class="num metric" style="--score:0%">0</td><td class="num">N/A</td><td class="num metric best" style="--score:100%"><strong>100</strong></td></tr><tr><td>从 <code>&lt;direction&gt;</code> 数，拿起 <code>&lt;nth&gt;</code> 块积木，放到 <code>&lt;corner/side&gt;</code></td><td class="num metric" style="--score:0%">0</td><td class="num metric" style="--score:0%">0</td><td class="num">N/A</td><td class="num metric best" style="--score:60%"><strong>60</strong></td></tr><tr><td>总体</td><td class="num metric" style="--score:23.0%">23.0</td><td class="num metric" style="--score:5.5%">5.5</td><td class="num metric" style="--score:88.0%">88.0</td><td class="num metric best" style="--score:88.5%"><strong>88.5</strong></td></tr><tr><td>长时程任务总体</td><td class="num metric" style="--score:36.8%">36.8</td><td class="num metric" style="--score:8.8%">8.8</td><td class="num metric" style="--score:88.0%">88.0</td><td class="num metric best" style="--score:97.6%"><strong>97.6</strong></td></tr><tr><td>空间几何任务总体</td><td class="num metric" style="--score:0.0%">0.0</td><td class="num metric" style="--score:0.0%">0.0</td><td class="num">N/A</td><td class="num metric best" style="--score:73.3%"><strong>73.3</strong></td></tr><tr class="group-row rule-above"><td colspan="5"><strong>未见属性、未见指令</strong></td></tr><tr><td>把所有积木分别放到不同的角落里</td><td class="num metric" style="--score:0%">0</td><td class="num metric" style="--score:0%">0</td><td class="num metric" style="--score:60%">60</td><td class="num metric best" style="--score:98%"><strong>98</strong></td></tr><tr><td>把积木放进与各自颜色不同的碗里</td><td class="num metric" style="--score:0%">0</td><td class="num metric" style="--score:0%">0</td><td class="num metric best" style="--score:92%"><strong>92</strong></td><td class="num metric" style="--score:60%">60</td></tr><tr><td>把所有积木叠放在 <code>&lt;corner/side&gt;</code></td><td class="num metric" style="--score:0%">0</td><td class="num metric" style="--score:0%">0</td><td class="num metric" style="--score:40%">40</td><td class="num metric best" style="--score:82%"><strong>82</strong></td></tr><tr><td>拿起 <code>&lt;object1&gt;</code>，放在 <code>&lt;recepticle-bowl&gt;</code> 的 <code>&lt;direction&gt;</code>，与碗相距 <code>&lt;magnitude&gt;</code></td><td class="num metric" style="--score:0%">0</td><td class="num metric" style="--score:0%">0</td><td class="num">N/A</td><td class="num metric best" style="--score:38%"><strong>38</strong></td></tr><tr><td>拿起 <code>&lt;object1&gt;</code>，放到离 <code>&lt;recepticle-bowl&gt;</code> <code>&lt;distance&gt;</code> 的角落里</td><td class="num metric" style="--score:4%">4</td><td class="num metric" style="--score:0%">0</td><td class="num">N/A</td><td class="num metric best" style="--score:58%"><strong>58</strong></td></tr><tr><td>把所有积木排成一条 <code>&lt;line&gt;</code></td><td class="num metric" style="--score:0%">0</td><td class="num metric" style="--score:0%">0</td><td class="num">N/A</td><td class="num metric best" style="--score:90%"><strong>90</strong></td></tr><tr><td>总体</td><td class="num metric" style="--score:0.7%">0.7</td><td class="num metric" style="--score:0.0%">0.0</td><td class="num metric" style="--score:64.0%">64.0</td><td class="num metric best" style="--score:71.0%"><strong>71.0</strong></td></tr><tr><td>长时程任务总体</td><td class="num metric" style="--score:0.0%">0.0</td><td class="num metric" style="--score:0.0%">0.0</td><td class="num metric" style="--score:64.0%">64.0</td><td class="num metric best" style="--score:80.0%"><strong>80.0</strong></td></tr><tr><td>空间几何任务总体</td><td class="num metric" style="--score:1.3%">1.3</td><td class="num metric" style="--score:0.0%">0.0</td><td class="num">N/A</td><td class="num metric best" style="--score:62.0%"><strong>62.0</strong></td></tr></tbody>
+  </table></div>
+</div>
+
+</div><h2 id="app-L" class="app-title"><span class="sec-num">L</span>大语言模型的其他能力<span class="en-title">（Additional LLM Capabilities）</span><button class="app-toggle" type="button" aria-expanded="false" aria-label="切换附录 L" aria-controls="app-L-body"></button></h2>
+
+<div id="app-L-body" class="app-body" hidden="until-found"><p id="passage-212">使用大规模预训练的 LLM，意味着我们还能利用它编写代码以外的能力。例如，代码即策略（CaP）也能解析以英语以外的语言或表情符号表达的指令，见<a href="#fig-7" class="plate-ref" aria-haspopup="dialog">图 7</a>。</p>
+
+<figure class="paper-figure" id="fig-7">
+<img src="assets/ims_additional_capabilities.webp" alt="图 7" loading="lazy" decoding="async" width="1096" height="855">
+<figcaption><span class="plate-head"><strong class="plate-no">图 7<span class="plate-punct">：</span></strong><span id="fig-7-title" class="plate-title"><span class="plate-short" aria-label="多语言指令与表情符号" data-title="多语言指令与表情符号"></span></span><span class="plate-tools"><button type="button" class="plate-open" title="放大并对照原文" aria-haspopup="dialog" aria-label="放大图 7并对照原文"><svg viewBox="0 0 24 24" class="ico" aria-hidden="true"><path d="M4 10V4h6m4 0h6v6M4 14v6h6m4 0h6v-6"></path></svg>放大</button></span></span><span class="plate-desc">LMP 继承了 LLM 的一些优势，例如能够解析以英语以外的语言或表情符号表达的指令。</span></figcaption>
+</figure>
+
+</div><h2 id="app-M" class="app-title"><span class="sec-num">M</span>跨本体示例<span class="en-title">（Cross Embodiment Example）</span><button class="app-toggle" type="button" aria-expanded="false" aria-label="切换附录 M" aria-controls="app-M-body"></button></h2>
+
+<div id="app-M-body" class="app-body" hidden="until-found"><p id="passage-215">CaP 能根据动作 API 的不同，以不同的方式完成同一项任务，因而在一定程度上支持<span class="kw-en">cross-embodiment</span>（跨本体）应用 [<a class="cite-link" href="#bib-zakka2022xirl">59</a>, <a class="cite-link" href="#bib-ganapathi2022implicit">60</a>]。在下面的示例中，我们提供了有关动作 API 的提示信息。机器人是全向移动还是单向移动，会影响最终生成的计划。需要指出的是，现有 LLM 的这种能力还很脆弱，无法可靠地适应差异很大的 API。要提高鲁棒性，可能需要用特定领域的代码训练规模更大的模型。</p>
+
+<pre class="paper-listing" id="passage-216"><code># omnidirectional robot.
+# available actions: move_up(dist), move_right(dist), move_back(dist).
+
+# make a U shape 5 meters wide and 10 meters long.
+robot.move_back(dist=10)
+robot.move_right(dist=5)
+robot.move_up(dist=10)
+
+# unidirectional robot.
+# available actions: turn_left(deg), move_forward(dist).
+
+# make a U shape 3 meters wide and 8 meters long.
+robot.move_forward(dist=8)
+robot.turn_left(deg=90)
+robot.move_forward(dist=3)
+robot.turn_left(deg=90)
+robot.move_forward(dist=8)</code></pre>
+
+        </div></section><footer class="paper-footer">
+          本页基于官方 LaTeX 源码（arXiv:2209.07753v4）直译并按 arXiv HTML 风格排版，保留原文 <a href="https://arxiv.org/licenses/nonexclusive-distrib/1.0/" target="_blank" rel="noopener noreferrer">arXiv 永久非独占分发许可</a>协议。
+        </footer>
+      </article>
+    </main>
+
+    <nav id="chapters" aria-label="快速跳转章节"></nav>
+    <div id="margins" aria-label="随文旁注"></div>
+    <aside class="notes-rail" aria-label="高亮与笔记">
+      <div class="notes-head">
+        <h2>阅读笔记</h2>
+        <button class="tool" id="new-page-note" title="写整篇笔记" aria-label="写整篇笔记" data-icon="new"></button>
+        <button class="tool" id="export-notes" title="导出 Markdown" aria-label="导出 Markdown" data-icon="download"></button>
+        <button class="tool" id="close-notes" title="收起笔记" aria-label="收起笔记" data-icon="right"></button>
+      </div>
+      <div id="note-controls">
+        <div class="tabs" role="group" aria-label="筛选笔记">
+          <button data-filter="all">全部</button><button data-filter="notes">笔记</button><button data-filter="marks">高亮</button>
+          <button id="search-toggle" class="tool" aria-label="搜索笔记" title="搜索笔记" data-icon="search"></button>
+        </div>
+        <input id="search" type="search" placeholder="搜索原文摘录或笔记" aria-label="搜索原文摘录或笔记" hidden>
+      </div>
+      <form id="note-form" hidden>
+        <div class="draft-heading"><h3 id="editor-title">写笔记</h3><button id="draft-remove" class="tool" data-icon="trash" type="button" title="删除这条标注" aria-label="删除这条标注" hidden></button></div>
+        <blockquote id="note-modal-quote"></blockquote>
+        <textarea id="note-modal-input" placeholder="写下你的想法…" maxlength="10000" aria-label="笔记内容"></textarea>
+        <div class="edit-actions"><span id="ink-choice"></span><button type="button" id="cancel-note">取消</button><button class="save" type="submit" title="Ctrl / ⌘ + Enter">保存</button></div>
+      </form>
+      <div id="notes-list" class="notes-list"></div>
+      <footer class="note-status">
+        <span data-icon="local">仅此浏览器</span>
+        <button id="backup-notes">备份</button>
+        <button id="import-notes">导入</button>
+      </footer>
+    </aside>
+  </div>
+
+  <div id="sel-popup" class="sel-popup" role="toolbar" aria-label="划词操作" hidden>
+    <button id="btn-highlight" data-color="gold" title="黄色高亮"><i></i>高亮</button>
+    <button data-color="mint" aria-label="绿色高亮" title="绿色高亮"><i></i></button>
+    <button data-color="lilac" aria-label="紫色高亮" title="紫色高亮"><i></i></button>
+    <button id="btn-add-note" data-icon="new">写笔记</button>
+  </div>
+
+  <dialog id="img-lightbox" class="viewer" aria-labelledby="view-label view-name"></dialog><div id="bib-popover" class="bib-popover" hidden></div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+<nav id="plate-menu" popover="auto" aria-label="图表目录">
+      <header>
+        <button type="button" id="menu-figs" aria-controls="figure-list">插图<span>7</span></button>
+        <button type="button" id="menu-tabs" aria-controls="table-list">表格<span>6</span></button>
+        <button type="button" id="menu-close" aria-label="关闭图表目录" title="关闭（Esc）">
+          <svg class="ico" viewbox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg>
+        </button>
+      </header>
+      <label class="pi-find"><svg class="ico" viewbox="0 0 24 24" aria-hidden="true">
+        <circle cx="10" cy="10" r="6.5"></circle><path d="m15 15 5 5"></path></svg>
+        <input type="search" id="plate-query" aria-label="搜索图表" placeholder="搜索图表标题或编号" autocomplete="off" spellcheck="false"></label>
+      <div class="plates-list"><div id="figure-list"><a href="#fig-1"><img alt="" data-src="assets/thumbs/fig-1.webp" width="84" height="52" decoding="async"><span class="pi-caption"><span class="pi-meta"><span class="pi-number">图 1</span><span class="pi-place">引言</span></span><span class="pi-name">从自然语言指令到机器人策略代码</span></span></a><a href="#fig-2"><img alt="" data-src="assets/thumbs/fig-2.webp" width="84" height="52" decoding="async"><span class="pi-caption"><span class="pi-meta"><span class="pi-number">图 2</span><span class="pi-place">引言</span></span><span class="pi-name">桌面抓放、白板绘图与厨房移动操作</span></span></a><a href="#fig-3"><img alt="" data-src="assets/thumbs/fig-3.webp" width="84" height="52" decoding="async"><span class="pi-caption"><span class="pi-meta"><span class="pi-number">图 3</span><span class="pi-place">相关工作</span></span><span class="pi-name">向右移动可乐罐的两种规划方法</span></span></a><a href="#fig-4"><img alt="" data-src="assets/thumbs/fig-4.webp" width="84" height="52" decoding="async"><span class="pi-caption"><span class="pi-meta"><span class="pi-number">图 4</span><span class="pi-place">附录 E · 机器人代码生成基准</span></span><span class="pi-name">五类泛化任务中扁平与分层生成的表现</span></span></a><a href="#fig-5"><img alt="" data-src="assets/thumbs/fig-5.webp" width="84" height="52" decoding="async"><span class="pi-caption"><span class="pi-meta"><span class="pi-number">图 5</span><span class="pi-place">附录 F · CaP：简单任务的反应式控制器</span></span><span class="pi-name">用反应式控制器平衡小车倒立摆</span></span></a><a href="#fig-6"><img alt="" data-src="assets/thumbs/fig-6.webp" width="84" height="52" decoding="async"><span class="pi-caption"><span class="pi-meta"><span class="pi-number">图 6</span><span class="pi-place">附录 J · 移动机器人</span></span><span class="pi-name">厨房移动操作的机器人与实验环境</span></span></a><a href="#fig-7"><img alt="" data-src="assets/thumbs/fig-7.webp" width="84" height="52" decoding="async"><span class="pi-caption"><span class="pi-meta"><span class="pi-number">图 7</span><span class="pi-place">附录 L · 大语言模型的其他能力</span></span><span class="pi-name">多语言指令与表情符号</span></span></a></div><div id="table-list"><section><h3>正文</h3><a href="#tab-1"><span class="pi-caption"><span class="pi-meta"><span class="pi-number">表 1</span></span><span class="pi-name">RoboCodeGen 上四种模型的通过率</span></span></a><a href="#tab-2"><span class="pi-caption"><span class="pi-meta"><span class="pi-number">表 2</span></span><span class="pi-name">HumanEval 上的贪心解码与采样通过率</span></span></a><a href="#tab-3"><span class="pi-caption"><span class="pi-meta"><span class="pi-number">表 3</span></span><span class="pi-name">桌面操作中长时程与空间几何任务的成功率</span></span></a></section><section><h3>附录 C · 代码推理与自然语言推理的比较</h3><a href="#tab-4"><span class="pi-caption"><span class="pi-meta"><span class="pi-number">表 4</span></span><span class="pi-name">空间几何推理中代码与自然语言的比较</span></span></a></section><section><h3>附录 D · HumanEval 代码生成的补充结果</h3><a href="#tab-5"><span class="pi-caption"><span class="pi-meta"><span class="pi-number">表 5</span></span><span class="pi-name">HumanEval 上提示方式与生成方式的组合</span></span></a></section><section><h3>附录 K · 桌面操作仿真评估</h3><a href="#tab-6"><span class="pi-caption"><span class="pi-meta"><span class="pi-number">表 6</span></span><span class="pi-name">桌面仿真中各条指令的成功率</span></span></a></section></div>
+        <div id="plate-empty" role="status" hidden>未找到匹配的图表</div>
+      </div></nav></body>
+</html>

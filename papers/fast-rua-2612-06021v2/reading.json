@@ -1,0 +1,96 @@
+{
+  "recommended": [
+    {
+      "id": "bib-tang2026pear",
+      "why": "直接对照纯在线强化学习与先监督微调再强化学习的训练成本。"
+    },
+    {
+      "id": "bib-si2026pyrualean",
+      "why": "看本地重试和按需回传观测如何减少机器人交互延迟。"
+    },
+    {
+      "id": "bib-wang2024codeact",
+      "why": "理解智能体如何用一段 Python 串联感知、计算和动作。"
+    },
+    {
+      "id": "bib-zhang2026harnessvla",
+      "why": "对比冻结策略、规划器和记忆模块如何分工。"
+    }
+  ],
+  "links": {
+    "bib-zhang2026unexpected": "2609.24170",
+    "bib-galbot2026embodied": "2609.38537",
+    "bib-openai2026gpt6astra": "search",
+    "bib-anthropic2026fable52": "search",
+    "bib-yang2026astranomy": "search",
+    "bib-tang2026pear": "2611.18562",
+    "bib-black2024pi0": "2410.24164",
+    "bib-physicalintelligence2025pi05": "2504.16054",
+    "bib-physicalintelligence2025pi06": "2511.14759",
+    "bib-nvidia2025groot": "2503.14734",
+    "bib-ye2026dreamzero": "2602.15922",
+    "bib-guo2026vpp2": "2610.10270",
+    "bib-huang2023voxposer": "2307.05973",
+    "bib-lee2026robotuse": "2610.04929",
+    "bib-yuan2026democratizing": "2611.01560",
+    "bib-liu2026guava": "2606.18363",
+    "bib-qwen2026qwen38": "search",
+    "bib-liu2023libero": "2306.03310",
+    "bib-yang2026robolab": "2604.09860",
+    "bib-chen2026robodojo": "2607.04434",
+    "bib-liang2022code": "2209.07753",
+    "bib-hu2026coap": "2610.12369",
+    "bib-fu2026capx": "2603.22435",
+    "bib-huang2026rax": "2610.22496",
+    "bib-chu2026openrua": "2610.02459",
+    "bib-yang2026ora": "2612.45193",
+    "bib-lu2026aspire": "2607.00272",
+    "bib-zhang2026harnessvla": "2607.08448",
+    "bib-si2026pyrualean": "2610.01939",
+    "bib-fan2026captain": "2610.40799",
+    "bib-liu2026agenticroborl": "2610.28589",
+    "bib-pikus2026zap": "2610.35817",
+    "bib-xie2024osworld": "2404.07972",
+    "bib-zhou2024webarena": "2307.13854",
+    "bib-bai2024digirl": "2406.11896",
+    "bib-qi2025webrl": "2411.02337",
+    "bib-wang2025uitars2": "2509.02544",
+    "bib-shao2024deepseekmath": "2402.03300",
+    "bib-guo2025deepseekr1": "2501.12948",
+    "bib-yu2025dapo": "2503.14476",
+    "bib-chu2025sft": "2501.17161",
+    "bib-shenfeld2026rlsrazor": "2509.04259",
+    "bib-kimi2025k15": "2501.12599",
+    "bib-luo2025o1pruner": "2501.12570",
+    "bib-aggarwal2025l1": "2503.04697",
+    "bib-wang2024codeact": "2402.01030",
+    "bib-wiedmann2025finevision": "2510.17269",
+    "bib-an2025llavaonevision": "2509.23661",
+    "bib-nvidia2026robolab_leaderboard": "search",
+    "bib-gao2026hexashell": "2610.23479",
+    "bib-zhou2025liberopro": "2510.03827",
+    "bib-chen2025robotwin2": "2506.18088",
+    "bib-nasiriany2026robocasa365": "2603.04356",
+    "bib-yue2024mmmu": "2311.16502",
+    "bib-xai2024realworldqa": "search",
+    "bib-gemini2025robotics": "2503.20020"
+  },
+  "short_titles": {
+    "tab-2": "Franka Research 3 真实任务零样本成功率（%）",
+    "fig-1": "Fast-RUA 实时机器人使用智能体"
+  },
+  "percentage_tables": [
+    "tab-1",
+    "tab-2"
+  ],
+  "index_titles": {
+    "fig-1": "Fast-RUA 本地实时运行方案",
+    "fig-2": "智能体的观测与工具调用循环",
+    "fig-3": "Fast-RUA 后训练与部署流程",
+    "fig-4": "RoboDojo 与 RoboLab 成功率",
+    "fig-5": "LIBERO 强化学习效果与开销",
+    "fig-6": "真机解题、汉诺塔与物体分拣",
+    "tab-1": "通用多模态基准准确率",
+    "tab-2": "Franka 五项真机任务零样本成功率"
+  }
+}

@@ -9,6 +9,26 @@
   ],
   "papers": [
     {
+      "added_at": "2026-12-30T01:47:57-05:00",
+      "id": "code-as-policies-2209-07753v4",
+      "arxiv_id": "2209.07753v4",
+      "arxiv_url": "https://arxiv.org/abs/2209.07753v4",
+      "title_zh": "Code as Policies（代码即策略）：用于具身控制的语言模型程序",
+      "title_en": "Code as Policies: Language Model Programs for Embodied Control",
+      "authors": "Jacky Liang, Wenlong Huang, Fei Xia, Peng Xu, Karol Hausman, Brian Ichter, Pete Florence, Andy Zeng (Robotics at Google)",
+      "categories": [
+        "RUA"
+      ],
+      "summary": "给出少量指令和代码示例，语言模型就能把自然语言写成机器人策略，读取感知结果、设置控制参数，并递归补全缺失的函数。分层生成将 Codex davinci 在 RoboCodeGen 上的通过率从 81% 提高到 95%，在 HumanEval 上的 P@1 从 34.9% 提高到 39.8%。论文还展示了真实机器人的白板绘图、桌面抓放和厨房移动操作。",
+      "translated_date": "2026-12-30",
+      "html_path": "papers/code-as-policies-2209-07753v4/",
+      "pdf_path": "papers/code-as-policies-2209-07753v4/CodeAsPolicies-2209.07753v4-ZH.pdf",
+      "display_title": "Code as Policies：用于具身控制的语言模型程序",
+      "overview": "让语言模型把自然语言指令写成可执行的 Python 策略。机器人在反馈循环中读取感知结果、调用控制原语，并借助分层代码生成递归补全缺失的函数。",
+      "page_count": 31,
+      "cover_path": "papers/code-as-policies-2209-07753v4/assets/first-page.webp"
+    },
+    {
       "id": "fast-rua-2612-06021v2",
       "arxiv_id": "2612.06021v2",
       "arxiv_url": "https://arxiv.org/abs/2612.06021v2",
