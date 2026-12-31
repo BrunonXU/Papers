@@ -71,10 +71,24 @@
   },{rootMargin:'250px'});
   const refs=new Map(items.map(x=>[x.id,[]]));
   for (const a of all('.plate-ref',article)) refs.get(a.hash.slice(1))?.push(a);
+  // Only cells displaced by spans need an explicit zero-based column.
+  const columnOf=cell=>Number(cell.dataset.col ?? cell.cellIndex);
+  const tableColumns=new WeakMap();
+  function columnCells(table,i){
+    let columns=tableColumns.get(table);
+    if(!columns){
+      columns=[];
+      for(const row of table.rows) for(const cell of row.cells){
+        if(cell.colSpan===1)(columns[columnOf(cell)]??=[]).push(cell);
+      }
+      tableColumns.set(table,columns);
+    }
+    return columns[i];
+  }
   for(const item of items.filter(isTable)){
     const scroll=$('.table-scroll',item);
-    const summary=all('th',item).findIndex(x=>x.textContent.includes('综合'));
-    if(summary>=0) for(const r of $('table',item).rows) r.cells[summary]?.classList.add('summary');
+    const summary=all('thead th',item).find(x=>x.colSpan===1 && x.textContent.includes('综合'));
+    if(summary) for(const c of columnCells($('table',item),columnOf(summary)))c.classList.add('summary');
     if($('.plate-bars',item)) setBars(item,false);
     inView.observe(scroll);
   }
@@ -84,11 +98,12 @@
   },{capture:true,passive:true});
   let tracked=null;
   function track(cell) {
-    if (tracked?.table===cell?.closest('table') && tracked?.i===cell?.cellIndex) return;
+    if (cell && (cell.colSpan!==1 || !cell.classList.contains('num'))) cell=null;
+    const table=cell?.closest('table'), i=cell && columnOf(cell);
+    if (tracked && tracked.table===table && tracked.i===i) return;
     if (tracked) {for(const c of tracked.cells)c.classList.remove('tracking');tracked=null}
-    if (!cell || !cell.classList.contains('num')) return;
-    const table=cell.closest('table'), i=cell.cellIndex;
-    const cells=Array.from(table.rows,r=>r.cells[i]).filter(c=>c && c.colSpan===1);
+    if (!cell) return;
+    const cells=columnCells(table,i);
     for(const c of cells)c.classList.add('tracking');
     tracked={table,i,cells};
   }

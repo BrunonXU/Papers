@@ -9,6 +9,26 @@
   ],
   "papers": [
     {
+      "added_at": "2026-12-31T03:54:34-05:00",
+      "id": "x-harness-2611-34778v2",
+      "arxiv_id": "2611.34778v2",
+      "arxiv_url": "https://arxiv.org/abs/2611.34778v2",
+      "title_zh": "X-Harness：迈向智能体机器人——机器人使用智能体运行框架设计的大规模研究",
+      "title_en": "Toward Agentic Robotics: A Large-Scale Study of Harness Design for Robot-Use Agents",
+      "authors": "Yuxiang Lai, Jike Zhong, Yu-Jhe Li, Lan Wang, Chengzhi Liu, Youbao Tang, Ming Li, Xi Xiao, Wei-Lun Chao, Konstantinos Psounis, Xiaofeng Yang, Liang Zhao, Zheda Mai, Ruixi Fan (Google, Emory, USC et al.)",
+      "categories": [
+        "RUA"
+      ],
+      "summary": "Google 等机构在 8 个仿真基准、267 个任务上完成超过 47 万次轨迹展开，研究 VLM 何时编写策略代码、如何调用三维工具和冻结的 VLA 或 WAM，以及何时介入补救。X-Harness 让闭环代码处理常规重试，只在失败信号触发时调用 VLM。使用 Opus 编写的离线策略，VLABench 上的成功率从单独使用 π₀.₅ 的 25.5% 提高到 68.3%。",
+      "translated_date": "2026-12-31",
+      "html_path": "papers/x-harness-2611-34778v2/",
+      "pdf_path": "papers/x-harness-2611-34778v2/XHarness-2611.34778v2-ZH.pdf",
+      "display_title": "X-Harness：如何设计机器人使用智能体的运行框架",
+      "overview": "Google 团队在 8 个仿真基准上比较了 4,000 多种运行框架配置。用 VLM 编写闭环策略代码，无需更新权重，VLABench 成功率从 25.5% 提高到 68.3%。",
+      "page_count": 48,
+      "cover_path": "papers/x-harness-2611-34778v2/assets/first-page.webp"
+    },
+    {
       "added_at": "2026-12-30T01:47:57-05:00",
       "id": "code-as-policies-2209-07753v4",
       "arxiv_id": "2209.07753v4",

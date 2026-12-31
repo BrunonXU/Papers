@@ -520,9 +520,12 @@ class TexToArxivHTML:
                         i = j3
                         continue
                     if cmd == "textcolor" and j_ws < n and s[j_ws] == "{":
-                        _, j2 = read_group(s, j_ws)
+                        color, j2 = read_group(s, j_ws)
                         txt, j3 = read_group(s, skip_ws(s, j2))
-                        out.append(self.inline_to_html(txt))
+                        content = self.inline_to_html(txt)
+                        # Some ablation tables distinguish supplemental trials by tone.
+                        out.append(f'<span class="muted-value">{content}</span>'
+                                   if color.strip() in ("gray", "grey") else content)
                         i = j3
                         continue
                     if cmd == "uline" and j_ws < n and s[j_ws] == "{":
@@ -779,8 +782,35 @@ class TexToArxivHTML:
         inner = body[inner_start:tb_end]
 
         # Extract column alignment hints (c/r -> numeric center)
-        clean_spec = re.sub(r"@\{[^}]*\}|p\{[^}]*\}", "l", colspec_raw)
-        col_align = [c for c in clean_spec if c in "lcr"]
+        def alignments(spec):
+            spec = re.sub(r"@\{[^}]*\}", "", spec)
+            return re.findall("[lcr]", re.sub(r"p\{[^}]*\}", "l", spec))
+
+        col_align = alignments(colspec_raw)
+
+        def unpack_cell(cell, align):
+            # Both the format (@{}l) and the contents can contain nested braces.
+            width = height = 1
+            while match := re.match(r"\\(multicolumn|multirow)\b", cell):
+                pos = match.end()
+                args = []
+                for _ in range(3):
+                    pos = skip_ws(cell, pos)
+                    if not cell.startswith("{", pos):
+                        break
+                    value, pos = read_group(cell, pos)
+                    args.append(value.strip())
+                if len(args) != 3 or cell[pos:].strip() or not re.fullmatch(r"[1-9]\d*", args[0]):
+                    if self.strict:
+                        raise ValueError(f"{anchor}: unsupported {match[1]} cell: {cell}")
+                    break
+                count, spec, cell = args
+                if match[1] == "multicolumn":
+                    width = int(count)
+                    align = next(iter(alignments(spec)), "l")
+                else:
+                    height = int(count)
+            return cell, align, width, height
 
         # Split rows by \\ (outside braces)
         rows_raw: list[str] = []
@@ -809,54 +839,64 @@ class TexToArxivHTML:
         tbody_rows: list[str] = []
         in_body = False
         pending_rule = False
+        occupied_until: dict[int, int] = {}
         for rr in rows_raw:
             r = rr.strip()
             if not r:
                 continue
-            has_midrule = r"\midrule" in r
+            pending_rule |= r"\midrule" in r
+            r, partial_rules = re.subn(r"\\cmidrule\s*(?:\([^)]*\)\s*)?\{\s*\d+\s*-\s*\d+\s*\}", "", r)
             r = r.replace(r"\toprule", "").replace(r"\bottomrule", "").replace(r"\midrule", "").strip()
             if not r:
-                if has_midrule:
-                    if not in_body:
-                        in_body = True
-                    else:
-                        pending_rule = True
                 continue
-            if has_midrule:
-                if not in_body and thead_rows:
-                    in_body = True
-                elif in_body:
-                    pending_rule = True
+            # A partial rule or a continuing header rowspan introduces a
+            # second header tier. Plain tables still use a single header row.
+            row = len(thead_rows) + len(tbody_rows)
+            if row and not partial_rules and not any(end > row for end in occupied_until.values()):
+                in_body = True
             # Split cells by unescaped &
             cells = re.split(r"(?<!\\)&", r)
-            # Check multicolumn full-row group header
-            if len(cells) == 1 and r"\multicolumn" in cells[0]:
-                mc = re.search(r"\\multicolumn\{(\d+)\}\{[^}]*\}\s*\{", cells[0])
-                if mc:
-                    span = mc.group(1)
-                    mc_text, _ = read_group(cells[0], mc.end() - 1)
-                    tr_cls = ' class="group-row rule-above"' if pending_rule else ' class="group-row"'
-                    pending_rule = False
-                    tbody_rows.append(f'<tr{tr_cls}><td colspan="{span}">{self.inline_to_html(mc_text)}</td></tr>')
-                    continue
-
+            group = len(cells) == 1 and r"\multicolumn" in cells[0]
             tag = "th" if not in_body else "td"
-            tr_cls = ' class="rule-above"' if (in_body and pending_rule) else ""
+            classes = ["group-row"] if group else []
+            if in_body and pending_rule:
+                classes.append("rule-above")
+            tr_cls = f' class="{" ".join(classes)}"' if classes else ""
             pending_rule = False
             tds = []
-            for idx, cell in enumerate(cells):
-                c_align = col_align[idx] if idx < len(col_align) else "l"
-                cls = ' class="num"' if c_align in ("c", "r") else ""
-                tds.append(f"<{tag}{cls}>{self.inline_to_html(cell.strip())}</{tag}>")
+            col = 0
+            for raw in cells:
+                align = col_align[col] if col < len(col_align) else "l"
+                cell, align, width, height = unpack_cell(raw.strip(), align)
+                columns = range(col, col + width)
+                col += width
+                # LaTeX requires empty placeholders under a multirow. HTML
+                # already reserves those columns. Keep unrelated empty cells.
+                if any(occupied_until.get(c, 0) > row for c in columns):
+                    if not cell and all(occupied_until.get(c, 0) > row for c in columns):
+                        continue
+                    if self.strict:
+                        raise ValueError(f"{anchor}: overlapping multirow in row {row + 1}")
+                attrs = ' class="num"' if not group and align in ("c", "r") else ""
+                if width > 1 or group:
+                    attrs += f' colspan="{width}"'
+                    if not in_body:
+                        attrs += ' scope="colgroup"'
+                elif columns.start != len(tds):
+                    # cellIndex counts DOM siblings, not columns covered by earlier spans.
+                    attrs += f' data-col="{columns.start}"'
+                if height > 1:
+                    attrs += f' rowspan="{height}"'
+                    for c in columns:
+                        occupied_until[c] = row + height
+                tds.append(f"<{tag}{attrs}>{self.inline_to_html(cell)}</{tag}>")
             row_html = f"<tr{tr_cls}>{''.join(tds)}</tr>"
-            if not in_body:
-                thead_rows.append(row_html)
-                in_body = True  # single header row standard
-            else:
-                tbody_rows.append(row_html)
+            (tbody_rows if in_body else thead_rows).append(row_html)
 
         if self.strict and not thead_rows:
             raise ValueError(f"{anchor}: empty table or missing header")
+        if self.strict and any(end > len(thead_rows) + len(tbody_rows) for end in occupied_until.values()):
+            raise ValueError(f"{anchor}: multirow extends past the last row")
         return (
             f'<div class="paper-table-block" id="{anchor}">\n'
             f'  <div class="table-caption"><strong>表 {tnum}：</strong>{caption_html}</div>\n'
@@ -961,7 +1001,7 @@ class TexToArxivHTML:
 
         env_pat = re.compile(r"\\begin\{(abstract|figure\*?|table\*?|lstlisting|equation\*?|itemize|enumerate)\}")
         unsupported = re.compile(r"\\begin\{(align\*?|gather\*?|multline\*?|eqnarray\*?|longtable|tabularx?|thebibliography)\}")
-        cmd_pat = re.compile(r"\\(appendix|section\*?|subsection\*?|subsubsection\*?|markboth|bibliography|clearpage|newpage|maketitle|thispagestyle)(?![A-Za-z])")
+        cmd_pat = re.compile(r"\\(appendix|section\*?|subsection\*?|subsubsection\*?|markboth|bibliography|nocite|clearpage|newpage|maketitle|thispagestyle)(?![A-Za-z])")
 
         while i < n:
             # Check for environment start at i
@@ -1041,6 +1081,18 @@ class TexToArxivHTML:
                     if cmd == "markboth":
                         _, j2 = read_group(body, skip_ws(body, j))
                         _, i = read_group(body, skip_ws(body, j2))
+                        continue
+                    if cmd == "nocite":
+                        flush_para()
+                        pos = skip_ws(body, j)
+                        if not body.startswith("{", pos):
+                            raise ValueError("Missing citation key for nocite")
+                        keys, i = read_group(body, pos)
+                        for key in keys.split(","):
+                            if key.strip():
+                                self.cite_number(key)
+                            elif self.strict:
+                                raise ValueError("Missing citation key for nocite")
                         continue
                     if cmd == "bibliography":
                         flush_para()

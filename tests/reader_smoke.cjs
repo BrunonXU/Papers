@@ -201,4 +201,5 @@ async function main() {
     }
   } finally { await browser.stop(); }
 }
-main().catch(e => {console.error(e);process.exitCode = 1;});
+module.exports = {launch};
+if (require.main === module) main().catch(e => {console.error(e);process.exitCode = 1;});
